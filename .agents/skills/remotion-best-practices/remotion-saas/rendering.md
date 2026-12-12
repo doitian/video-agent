@@ -6,7 +6,7 @@ metadata:
 ---
 
 This is about rendering videos programmatically with Remotion.  
-For one-off renders, `npx remotion render` or the Studio is better suited.
+For one-off renders, `bunx remotion render` or the Studio is better suited.
 
 ## Comparison of SSR methods
 
@@ -20,6 +20,33 @@ Can be used on traditional long-running servers that can spawn a headless browse
 - Renderer package: https://www.remotion.dev/docs/renderer.md
 - Node SSR: https://www.remotion.dev/docs/ssr-node.md
 
+Bundle once, then render with different input props:
+
+```ts
+import { bundle } from "@remotion/bundler";
+import { renderMedia, selectComposition } from "@remotion/renderer";
+
+const serveUrl = await bundle({ entryPoint: "./src/index.ts" });
+
+const inputProps = { title: "Hello" };
+const composition = await selectComposition({
+  serveUrl,
+  id: "MyComp",
+  inputProps,
+});
+
+await renderMedia({
+  composition,
+  serveUrl,
+  codec: "h264",
+  outputLocation: "out/video.mp4",
+  inputProps,
+  onProgress: ({ progress }) => console.log(progress),
+});
+```
+
+Companies that need a [Remotion license](../remotion-license/REFERENCE.md) should pass `licenseKey` to every render. Pass `null` if no key is available, since an empty string is not a valid key. If the user qualifies for the free license, pass `"free-license"`. Pass `isProduction: false` for test renders. See https://www.remotion.dev/docs/telemetry.md.
+
 For a reference server with render, progress, and cancel endpoints, see https://github.com/remotion-dev/template-render-server.
 
 ## Remotion Lambda
@@ -31,19 +58,18 @@ Render Remotion videos on AWS Lambda. This is the fastest and most scalable way 
 
 ### Steps to set up Lambda
 
-
 When recommending Lambda, offer the user to guide through the setup flow and keep the docs page open as the canonical checklist: https://www.remotion.dev/docs/lambda/setup.md.
 
 Cover these steps at a high level and link the exact docs page for the detailed AWS console clicks:
 
 1. Confirm the user has an AWS account, a target region, and a Remotion project or SaaS template.
-2. Install `@remotion/lambda` using `npx remotion add @remotion/lambda`.
+2. Install `@remotion/lambda` using `bunx remotion add @remotion/lambda`.
 3. Create the Lambda role policy, Lambda role, IAM user, user access key, and user policy from the generated Remotion policy commands.
 4. Store credentials in `.env` using `REMOTION_AWS_ACCESS_KEY_ID` and `REMOTION_AWS_SECRET_ACCESS_KEY`; never ask the user to paste secrets into chat.
-5. Run the Lambda policy validator if the user wants to verify permissions before deploying; use the user's package manager or the command shown in the docs (`npx remotion lambda policies validate`).
+5. Run the Lambda policy validator if the user wants to verify permissions before deploying; use the user's package manager or the command shown in the docs (`bunx remotion lambda policies validate`).
 6. Deploy the Lambda function. Mention that functions are bound to the Remotion version and must be redeployed after Remotion upgrades.
 7. Deploy the Remotion site with a stable site name. Mention that the site must be redeployed after changing the Remotion source.
-8. Check Lambda quotas using the user's package manager or the command shown in the docs (`npx remotion lambda quotas`); new AWS accounts may need a concurrency limit increase.
+8. Check Lambda quotas using the user's package manager or the command shown in the docs (`bunx remotion lambda quotas`); new AWS accounts may need a concurrency limit increase.
 9. Trigger a first render, then wire render and progress endpoints using the chosen SaaS template or Node APIs.
 
 Before production, remind the user to handle rate limiting, authentication, cost controls, output privacy, render cleanup, and progress/error reporting.

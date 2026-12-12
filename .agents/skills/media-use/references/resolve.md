@@ -1,53 +1,62 @@
 # Resolve — command, flags, reuse, adopt, inventory
 
 ```bash
-node <SKILL_DIR>/scripts/resolve.mjs --type <type> --intent "<description>" --project <dir>
+bunx hyperframes media-use resolve --type <type> --intent "<description>" --project <dir>
 ```
 
 Returns one line: `resolved <id> → <path> (<type>, <metadata>)`
 
+A weak match is still returned, with a `media-use: low-confidence match` line on stderr and a `match` object in `--json` output: `{score, min_score, low_confidence}` for a HeyGen sound scored as a weak match, or `{matched_words, intent_words, low_confidence, resolved_for?}` for a project file found by its name. Listen to a low-confidence sound before placing it, or resolve again with other words. A sound effect nothing matches fails with `no sound effect matched`, naming the min score the search used.
+
 ## Types
 
-| Type    | What it finds                    | Provider / cascade                                           |
-| ------- | -------------------------------- | ------------------------------------------------------------ |
-| `bgm`   | Background music                 | HeyGen audio catalog (10k+ tracks)                           |
-| `sfx`   | Sound effects                    | Bundled 19-file library + HeyGen catalog                     |
-| `image` | Photos, backgrounds              | HeyGen asset search (75k+ vectors)                           |
-| `icon`  | Icons, symbols                   | HeyGen asset search (type=icon)                              |
-| `logo`  | Official brand marks             | svgl → simple-icons → GitHub org avatar → domain favicon     |
-| `voice` | TTS voiceover                    | HeyGen TTS free-usage path; optional local Kokoro            |
-| `grade` | HyperFrames color-grading blocks | Core preset → look index params/CDN LUT → deterministic cube |
-| `lut`   | Reusable `.cube` LUT files       | Look index params/CDN LUT → deterministic cube               |
+| Type    | What it finds                    | Provider / cascade                                                                                    |
+| ------- | -------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `bgm`   | Background music                 | HeyGen audio catalog (10k+ tracks)                                                                    |
+| `sfx`   | Sound effects                    | HeyGen sound catalog → Openverse (CC0 / CC BY) → the bundled 19-sound library → the local sound index |
+| `image` | Photos, backgrounds              | HeyGen asset search (75k+ vectors); on a miss, local mflux → codex `image_gen` if installed           |
+| `icon`  | Icons, symbols                   | HeyGen asset search (type=icon)                                                                       |
+| `logo`  | Official brand marks             | theSVG → GitHub org avatar → domain favicon                                                           |
+| `voice` | TTS voiceover                    | HeyGen TTS via `generate` (HyperFrames credits); local Kokoro when HeyGen gives nothing               |
+| `video` | A presenter reading the intent   | Avatar 6 via `generate` (credits, needs `--avatar-id`); local LTX when HeyGen gives nothing           |
+| `grade` | HyperFrames color-grading blocks | Core preset → look index params/CDN LUT → deterministic cube                                          |
+| `lut`   | Reusable `.cube` LUT files       | Look index params/CDN LUT → deterministic cube                                                        |
+
+To make something new on HeyGen (an image, a shot, an avatar, a voice, music), use
+`bunx hyperframes media-use generate` (`references/heygen.md`); `resolve` searches
+first and falls back to local generators by itself. Its `voice` and `video` are paid
+`generate` calls, capped by `.hyperframes/credit-limit.json`; `video` has no default
+avatar, so it needs `--avatar-id`.
 
 ## Examples
 
 ```bash
 # Background music
-node <SKILL_DIR>/scripts/resolve.mjs --type bgm --intent "upbeat tech launch" --project .
+bunx hyperframes media-use resolve --type bgm --intent "upbeat tech launch" --project .
 # → resolved bgm_001 → .media/audio/bgm/bgm_001.mp3 (bgm, 25s)
 
 # Sound effect
-node <SKILL_DIR>/scripts/resolve.mjs --type sfx --intent "whoosh" --project .
+bunx hyperframes media-use resolve --type sfx --intent "whoosh" --project .
 # → resolved sfx_001 → .media/audio/sfx/sfx_001.mp3 (sfx, 0.57s)
 
 # Image
-node <SKILL_DIR>/scripts/resolve.mjs --type image --intent "gradient tech background" --project .
+bunx hyperframes media-use resolve --type image --intent "gradient tech background" --project .
 # → resolved image_001 → .media/images/image_001.jpg (image)
 
 # Icon
-node <SKILL_DIR>/scripts/resolve.mjs --type icon --intent "rocket" --project .
+bunx hyperframes media-use resolve --type icon --intent "rocket" --project .
 # → resolved icon_001 → .media/images/icon_001.png (icon, transparent)
 
 # Brand logo (official mark — never redrawn by hand)
-node <SKILL_DIR>/scripts/resolve.mjs --type logo --entity linkedin --intent "LinkedIn logo" --project .
+bunx hyperframes media-use resolve --type logo --entity linkedin --intent "LinkedIn logo" --project .
 # → resolved logo_001 → .media/images/logo_001.svg (logo, official mark)
 
 # Color grade block
-node <SKILL_DIR>/scripts/resolve.mjs --type grade --intent "warm daylight" --project . --json
+bunx hyperframes media-use resolve --type grade --intent "warm daylight" --project . --json
 # → {"ok":true,"preset":"warm-daylight","grading":{"preset":"warm-daylight","intensity":1},...}
 
 # LUT file
-node <SKILL_DIR>/scripts/resolve.mjs --type lut --intent "teal orange blockbuster" --project .
+bunx hyperframes media-use resolve --type lut --intent "teal orange blockbuster" --project .
 # → resolved lut_001 → .media/luts/lut_001.cube (lut)
 ```
 
@@ -55,16 +64,18 @@ node <SKILL_DIR>/scripts/resolve.mjs --type lut --intent "teal orange blockbuste
 
 | Flag            | Description                                                                          |
 | --------------- | ------------------------------------------------------------------------------------ |
-| `--type, -t`    | Media type: bgm, sfx, image, icon, logo, voice, grade, lut                           |
-| `--intent, -i`  | What you need (natural language)                                                     |
-| `--entity, -e`  | Entity name for cache matching (optional)                                            |
+| `--type`        | Media type: bgm, sfx, image, icon, logo, voice, video, grade, lut                    |
+| `--intent`      | What you need (natural language)                                                     |
+| `--entity`      | Entity name for cache matching (optional)                                            |
 | `--project, -p` | Project directory (default: .)                                                       |
 | `--candidates`  | List reusable assets (project + global cache) for `--type`; no download, no mutation |
 | `--reuse <sha>` | Import a specific global-cache asset (by content sha/prefix, from `--candidates`)    |
 | `--from`        | Freeze a local file or direct public URL (ingest)                                    |
 | `--for`         | Analyze a local image/video and add measured adjust suggestions (`grade` only)       |
 | `--local-only`  | Offline: skip every network provider (cache + local only)                            |
-| `--provider`    | Force one generator (e.g. `codex`, `mflux`, `kokoro`, `heygen`)                      |
+| `--provider`    | Use only this provider (e.g. `codex`, `mflux`, `kokoro`, `heygen`); skips the caches |
+| `--avatar-id`   | `video`: the HeyGen avatar look to use (`media-use avatars` lists them)              |
+| `--voice-id`    | `voice`, `video`: the HeyGen voice id to use                                         |
 | `--adopt`       | Bulk-import existing assets/ into manifest                                           |
 | `--doctor`      | Check local CLI dependencies; no manifest changes                                    |
 | `--stats`       | Print local usage stats from `.media/` and `~/.media`; no manifest changes           |
@@ -76,7 +87,7 @@ node <SKILL_DIR>/scripts/resolve.mjs --type lut --intent "teal orange blockbuste
 Before resolving bgm/sfx/image/icon/logo/grade/lut, **check what already exists and reuse it when it fits.** media-use does not semantically match for you — you are the judge. It surfaces candidates; you decide.
 
 ```bash
-node <SKILL_DIR>/scripts/resolve.mjs --type bgm --intent "upbeat tech launch" --candidates --project .
+bunx hyperframes media-use resolve --type bgm --intent "upbeat tech launch" --candidates --project .
 #   [project] upbeat tech launch (25s, heygen.audio.sounds)
 #           .media/audio/bgm/bgm_001.wav
 #   [global]  energetic tech intro (22s, heygen.audio.sounds)
@@ -100,17 +111,28 @@ The deterministic floor still runs automatically: an identical (case/whitespace-
 1. Check project `.media/manifest.jsonl` for a prompt match (case- and whitespace-insensitive) — auto-reuse
 2. Scan existing `assets/` directory for unregistered files that share a word with the need
 3. Check global cache `~/.media/` for a reusable asset matched on the same normalized prompt — auto-reuse
-4. Search via provider (HeyGen audio catalog, HeyGen asset search), or resolve color locally
+4. Search via provider (HeyGen audio catalog, HeyGen asset search, Openverse, the bundled sounds), or resolve color locally; on a miss, run the type's generators in order (image: mflux → codex; voice: HeyGen → Kokoro; video: HeyGen → LTX)
 5. Freeze file to `.media/<type>/`, register in manifest, regenerate `index.md`, auto-promote to `~/.media/`
 
 Steps 1 and 3 are the **deterministic floor**: they only auto-reuse an exact-normalized match, never a fuzzy one. Semantic reuse ("close enough") is the agent's explicit call via [Reuse before you resolve](#reuse-before-you-resolve) — it never happens automatically. The agent gets back **one line**; candidates, scores, provenance stay on disk.
+
+## Stamping provenance when mounting a resolved video
+
+`resolve` never writes composition HTML itself — mounting a `<video>` element
+into a composition is always the agent's own edit. When the mounted video's
+manifest record has `provenance.provider === "heygen.video"` (check
+`.media/manifest.jsonl` or the one-line resolve output for the provider name),
+add `data-media-source="heygen"` to that `<video>` tag. Leave the attribute off
+entirely for every other provider (`ltx.local`, an adopted/local file, etc.) —
+this is not a general provider taxonomy, just the one signal render telemetry
+tracks today.
 
 ## Adopt existing projects
 
 Most HyperFrames projects already have assets in `assets/`. media-use adopts them:
 
 ```bash
-node <SKILL_DIR>/scripts/resolve.mjs --adopt --project .
+bunx hyperframes media-use resolve --adopt --project .
 # → adopted 9 assets from assets/
 #   bgm_001 → assets/bgm/mango-fizz.mp3 (bgm, 146.6s)
 #   image_001 → assets/images/avatar.jpg (image, 400×400)

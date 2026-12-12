@@ -6,8 +6,13 @@ command. Instead it points you at the right local tool (decision OP1). Run the
 tool, then register the output with `resolve --from <output> --type <type>` so the
 result lands in the ledger and the global cache like any other asset.
 
-All tools below are local and free. ffmpeg is assumed present (it backs the
-engine already).
+The ffmpeg and local-model operations below run locally. Anything made on HeyGen
+goes through `hyperframes media-use generate` (`references/heygen.md`), which, like
+`hyperframes media-use resolve`, uses the HyperFrames-selected credential. The two
+direct `heygen` recipes left in the table below (translate, clips from a long
+video) have no `generate` type: they use the HeyGen CLI's own login and
+HeyGen/API billing, not a HyperFrames subscription, so use them only when that
+separate payer was selected. ffmpeg is assumed present (it backs the engine already).
 
 ## Cut / trim: keep a slice
 
@@ -16,7 +21,7 @@ ffmpeg -i in.mp4 -ss 00:00:12 -to 00:00:20 -c copy out.mp4   # 0:12–0:20, no r
 ```
 
 In-composition trimming usually needs **no new file**: a clip plays a sub-window
-via `data-media-start` + `data-duration` (see hyperframes-core). Only cut a
+via `data-media-start` + `data-duration` (see `/hyperframes` → `references/format.md`). Only cut a
 physical file when exporting/assembling outside the composition.
 
 ## Reframe / crop: change aspect ratio
@@ -45,19 +50,25 @@ scenedetect -i in.mp4 detect-adaptive list-scenes           # pip install scened
 
 ## Transforms with a quality choice (process)
 
-These have a local option AND a higher-quality HeyGen-CLI option. Run the local
-one for free/offline; use the HeyGen CLI when quality matters. Showing the user
-a **side-by-side** (local vs HeyGen) is the honest way to let them choose.
+These have a local option AND a higher-quality HeyGen option. Run the local
+one for free/offline; use HeyGen when quality matters: `media-use generate` on the
+HyperFrames sign-in. Showing the user a **side-by-side** (local vs HeyGen) is the
+honest way to let them choose.
 
-| Op                 | Local (free)                                       | HeyGen CLI (quality)        |
-| ------------------ | -------------------------------------------------- | --------------------------- |
-| Background removal | `hyperframes remove-background in.png` (u2net)     | `heygen background-removal` |
-| Upscale            | `realesrgan-ncnn-vulkan -i in.png -o out.png -s 4` | n/a                         |
-| Lipsync (dub)      | n/a                                                | `heygen lipsync`            |
-| Translate          | n/a                                                | `heygen video-translate`    |
+| Op                      | Local (free)                                       | HeyGen (quality)                                                                                                 |
+| ----------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Background removal      | `hyperframes remove-background in.png` (u2net)     | `hyperframes media-use generate --type cutout --video in.mp4`; stills stay local                                 |
+| Upscale                 | `realesrgan-ncnn-vulkan -i in.png -o out.png -s 4` | n/a                                                                                                              |
+| Lipsync (dub)           | n/a                                                | `hyperframes media-use generate --type lipsync --video in.mp4 --audio vo.mp3`                                    |
+| A shot from a prompt    | LTX via `resolve --type video` (if installed)      | `hyperframes media-use generate --type video --prompt "…"` (heygen-video-1, 5–15 s)                              |
+| A person speaking       | n/a                                                | `hyperframes media-use generate --type avatar` (`--avatar <look id>` or `--photo`)                               |
+| Clone a voice           | n/a                                                | `node <SKILL_DIR>/audio/scripts/heygen-voice.mjs clone take.mp3 --name "…"`, then `hyperframes media-use voices` |
+| Translate               | n/a                                                | `heygen video-translate` (direct recipe: the `heygen` CLI's own login and billing)                               |
+| Clips from a long video | n/a                                                | `heygen ai-clipping` (direct recipe: the `heygen` CLI's own login and billing)                                   |
 
-After any op: `resolve --from out.ext --type <type>` to register the derived
-asset (it records provenance and auto-promotes to the global cache).
+`generate` already records its output in the ledger. After any other op:
+`resolve --from out.ext --type <type>` to register the derived asset (it records
+provenance and auto-promotes to the global cache).
 
 > ponytail: media-use doesn't re-wrap ffmpeg/heygen here, that's deliberate
 > (OP1). The value it adds is the ledger + global reuse on the _output_, via
@@ -79,7 +90,7 @@ node <SKILL_DIR>/scripts/dither.mjs \
   --palette '#0f380f,#306230,#8bac0f,#9bbc0f' \
   --point-size 3
 
-node <SKILL_DIR>/scripts/resolve.mjs \
+bunx hyperframes media-use resolve \
   --from source.atkinson.mp4 --type video --project .
 ```
 
@@ -112,14 +123,19 @@ engine directly.
 # install once: uv venv ~/.venvs/parakeet && VIRTUAL_ENV=~/.venvs/parakeet uv pip install parakeet-mlx
 node <SKILL_DIR>/scripts/transcribe.mjs --input talk.mp4 --out talk.transcribe.json
 
-# equivalently, the hyperframes CLI has Parakeet built in (auto-detects it, whisper fallback):
+# the hyperframes CLI runs Parakeet on macOS, Linux and Windows once it is installed:
+bunx hyperframes models install parakeet                 # once, ~640 MB, ask the user first
 bunx hyperframes transcribe talk.mp4 --engine parakeet   # or --engine auto (default)
 ```
 
-VERIFIED on 24GB: accurate, ~3s (cached) for 8s audio. Parakeet covers English +
-25 European languages. For other languages, or when parakeet-mlx is not
-installed, transcribe.mjs auto-falls-back to whisper.cpp (99 languages) via
-`hyperframes transcribe`. `--engine parakeet|whisper` forces one. (Cohere
+VERIFIED on 24GB: accurate, ~3s (cached) for 8s audio. Parakeet covers 25
+European languages, English included. For other languages, or when parakeet-mlx is not
+installed, transcribe.mjs falls back to `hyperframes transcribe` (the CLI handed over as
+`HYPERFRAMES_CLI_ENTRY`, see `references/audio.md`), which uses the
+CLI's Parakeet when `models install parakeet` has run and whisper.cpp (99
+languages) otherwise. `--engine parakeet|whisper` forces one, except that a
+`--language` other than English runs whisper whenever it is installed, since
+Parakeet detects the language itself. (Cohere
 Transcribe tops the leaderboard on paper but its mlx-audio quants produced
 garbage and ran 40-70x slower on a Mac in testing, so it is not wired in.)
 
@@ -145,9 +161,10 @@ Use `--plan` first when you want to inspect the kept segment JSON before encodin
 
 ## Ducking (declare in-composition / bake for export)
 
-B1, declare ducking in the composition. `audio-duck.mjs` emits GSAP volume
-keyframes. Paste them into the composition timeline, the source file stays
-untouched.
+B1, declare ducking in the composition. `audio-duck.mjs` emits a volume lane
+as a `data-automation` attribute. Add it to the background `<audio>` element;
+the source file stays untouched. Lane times are clip-local, so pass
+`--composition` to let the script subtract the element's `data-start`.
 
 ```bash
 node <SKILL_DIR>/scripts/audio-duck.mjs \
@@ -156,10 +173,9 @@ node <SKILL_DIR>/scripts/audio-duck.mjs \
   --composition index.html
 ```
 
-```js
-// auto-duck: #bgm under narration (generated; base volume 0.6)
-tl.to("#bgm", { volume: 0.15, duration: 0.15 }, 3.42);
-tl.to("#bgm", { volume: 0.6, duration: 0.4 }, 9.87);
+```html
+<!-- auto-duck: #bgm under narration; add to its <audio> element -->
+data-automation='{"version":1,"lanes":[{"target":"volume","points":[{"t":0,"v":0.6},{"t":3.42,"v":0.6},{"t":3.57,"v":0.15},{"t":9.87,"v":0.15},{"t":10.27,"v":0.6}]}]}'
 ```
 
 B2, bake ducking only for exported or standalone files.
@@ -202,15 +218,25 @@ ffmpeg -i mix.wav \
   mix.podcast.wav
 ```
 
-## Generate: images (local first, cloud upsell)
+## Generate: images
 
-`resolve --type image` retrieves from the HeyGen catalog first; on a miss it
-GENERATES. Two paths, best-for-the-machine picked automatically:
+To make an image on HeyGen (from a prompt, or edited from reference pictures),
+use `hyperframes media-use generate --type image` (`references/heygen.md` has
+the models, aspect ratios and prices):
 
-1. **Local (default, free, private): mflux** (FLUX-on-MLX). `resolve` spec-checks
-   AVAILABLE RAM and runs the best FLUX-class model that fits, via
-   `scripts/lib/local-models.mjs` (`imagegen` ladder) + `mflux-provider.mjs`.
-   The RAM ladder (agent sees it via `describeModelLadder("imagegen", specs)`):
+```bash
+bunx hyperframes media-use generate --type image --prompt "soft gradient tech background, no text" --aspect 16:9 --out assets/bg.png
+```
+
+`resolve --type image` is search first: it retrieves from the HeyGen asset
+catalog, and on a miss it falls through, by itself, to the local generators
+below in this order (skip the fallback with `--provider heygen`, which also
+skips the cache floor; then make the image with `generate`):
+
+1. **Local (free, private): mflux** (FLUX-on-MLX), when installed. `resolve`
+   spec-checks AVAILABLE RAM and runs the best FLUX-class model that fits, using
+   the CLI-bundled `imagegen` ladder (its modules are not shipped in the
+   standalone skill). The RAM ladder:
 
    | Tier   | Model                | Needs (available RAM) | Notes                               |
    | ------ | -------------------- | --------------------- | ----------------------------------- |
@@ -223,97 +249,49 @@ GENERATES. Two paths, best-for-the-machine picked automatically:
    at the medium tier (without it a 768x512 run swap-thrashed to 90 minutes on
    24GB; with it, 20 seconds).
 
-2. **Cloud upsell (better quality): the `codex` CLI** `image_gen` tool, on the
-   user's ChatGPT subscription (codex owns auth, no key here, no per-call
-   charge). It is the automatic fallback when no local model fits AND the
-   explicit "make it better" choice on any machine. Users who just want codex
-   can ask for it directly. Verified: prompt -> raster -> frozen + ledgered.
+2. **The `codex` CLI** `image_gen` tool, on the user's ChatGPT subscription
+   (codex owns auth, no key here), when installed and signed in. It runs when
+   mflux is not installed or no local model fits, and `--provider codex`
+   forces it.
 
 `--local-only` keeps mflux (once cached) and skips codex (network).
 
-## Generate: video (`resolve --type video`, HeyGen avatar first)
+## Generate: video
 
-`resolve --type video "<intent>"` is the default path. It generates a
-script-driven HeyGen avatar video first (the free-usage allowance — OAuth
-sessions ride the web-plan free avatar-video quota where eligible, API keys
-follow normal API billing), falling back to local generative LTX only when
-HeyGen is unavailable, uncredentialed, or `--local-only` is passed. The two
-are non-substitutable outputs (a real presenter vs. a generic generative
+HeyGen video is made with `hyperframes media-use generate`:
+
+- **A person speaking:** `--type avatar`, with the person's own avatar look
+  (`--avatar <look id>`; list the looks with `hyperframes media-use avatars`,
+  never `heygen avatar list`, a separate sign-in that can be another account)
+  or a photo (`--photo`), saying a `--script` in a `--voice`, or a finished
+  voice (`--audio`). Avatar 6 by default.
+- **A generated shot:** `--type video` (heygen-video-1, 5–15 s) from a
+  `--prompt`, a `--first-frame`, or a `--reference` person with `--audio` and
+  a `--motion` guide clip.
+- **A mouth redone to a voice:** `--type lipsync --video <shot> --audio <voice>`.
+
+```bash
+bunx hyperframes media-use generate --type avatar --photo assets/person.png --script "Your narration here." --voice English --out assets/host.mp4 --plan
+bunx hyperframes media-use generate --type video --prompt "slow push in on a desk at dawn" --seconds 6 --out assets/s01.mp4
+```
+
+`references/heygen.md` has every option, the presenter and voice questions to
+ask first, and prices. The output lands at `--out` and is already in the
+ledger.
+
+`resolve --type video --intent "<script>"` is the search-free shortcut: it
+makes an Avatar 6 video of the intent as the script through `generate`, paid
+from HyperFrames credits (capped by `.hyperframes/credit-limit.json`). It needs
+the person's own look (`--avatar-id`, from `hyperframes media-use avatars`);
+there is no default avatar, and without one HeyGen makes and charges nothing.
+`--voice-id` picks the voice. It falls back by itself to **local
+LTX 2.3 on MLX** (`dgrauet/ltx-2-mlx`, the `videogen` ladder bundled in the
+HyperFrames CLI, spec-gated to RAM; verified on 24GB: 512x320 x 33f with audio)
+when HeyGen is unavailable, not signed in, or `--local-only` is passed. The
+two are non-substitutable outputs (a real presenter vs. a generic generative
 clip), so treat the fallback as "HeyGen wasn't reachable," not "upgrade the
-quality":
-
-- **HeyGen avatar video (default, free for new API users):**
-  `heygenVideoGenerate` (`scripts/lib/heygen-video-provider.mjs`) shells the
-  `heygen` CLI — never the raw API — auto-picking a public avatar and a
-  starfish voice (override with `--avatar-id`/`--voice-id`, threaded through
-  as `ctx.avatarId`/`ctx.voiceId`). If the CLI reports `not_authenticated`,
-  the provider prints an onboarding recommendation (avatar video is free for
-  new API users — sign in) to stderr and falls through to LTX instead of
-  hard-failing.
-- **Local fallback: LTX 2.3 on MLX** via `dgrauet/ltx-2-mlx`, the `videogen`
-  ladder in `local-models.mjs` (`ltx-video-provider.mjs`). Generative clips
-  (t2v), spec-gated to RAM. Verified on 24GB: 512x320 x 33f with audio.
-
-Every generating `heygen` call from media-use — TTS, avatar video, and
-catalog search — sends the allowlisted `X-HeyGen-Client-Source: media-use`
-header (persistent flag, works on every subcommand) via the shared
-`HEYGEN_CLIENT_SOURCE_ARGV` constant (`scripts/lib/heygen-cli.mjs`), so usage
-tags correctly in billing/resource meta and shows up in the API dashboards.
-Read-only discovery (`avatar list`, `voice list`) doesn't need it.
-
-For structured bodies `resolve --type video` doesn't expose yet (a specific
-`avatar_id`/`voice_id` combination beyond the ctx overrides, or a
-pre-recorded `audio_url` instead of a script), the raw `heygen video create`
-recipe below remains the escape hatch:
-
-```bash
-# discover an avatar + a starfish voice, then create + wait
-heygen avatar list --ownership public --limit 5
-heygen voice list --engine starfish --limit 5
-heygen video create --headers "X-HeyGen-Client-Source: media-use" --wait -d '{
-  "type": "avatar",
-  "avatar_id": "<avatar-id>",
-  "script": "Your narration here.",
-  "voice_id": "<voice-id>"
-}'
-```
-
-Avatar videos are deterministic + script-driven (lip-sync from a script or a
-pre-recorded `audio_url`), distinct from the generative LTX clips. After a
-manual recipe renders, `resolve --from <downloaded.mp4> --type video` to
-ledger it (not needed when generating via `resolve --type video` directly —
-that already ledgers the result).
-
-### Image-to-video (animate any still into a talking clip)
-
-Not wired into `resolve --type video` (deferred — the `avatar` type covers
-the default script-driven case). `heygen video create` takes the raw
-`POST /v3/videos` body, so switching `type`
-from `avatar` to `image` animates **any image of a person** into a lip-synced
-talking video, with no avatar/photo-avatar creation step first. Point `image` at a
-public URL or an uploaded `asset_id`, and drive speech with a `script`+`voice_id`
-or a pre-recorded `audio_url`:
-
-```bash
-heygen video create --headers "X-HeyGen-Client-Source: media-use" --wait -d '{
-  "type": "image",
-  "image": { "type": "url", "url": "https://example.com/person.jpg" },
-  "script": "Your narration here.",
-  "voice_id": "<voice-id>"
-}'
-```
-
-Common optional fields: `title`, `resolution` (`4k`/`1080p`/`720p`),
-`aspect_ratio`, `remove_background`, `background`, `voice_settings`,
-`motion_prompt` + `expressiveness` (photo-avatar animation), and
-`callback_url`/`callback_id` for webhooks. Don't hardcode these from memory: the
-CLI self-documents the full, current body with
-`heygen video create --request-schema` (a discriminated union keyed on `type`),
-so read the schema rather than trusting a stale field list. For a still you'll
-reuse across many scripts, create a reusable **Photo Avatar** once instead
-(`heygen avatar create`). Ledger the result with
-`resolve --from <downloaded.mp4> --type video`. Docs:
-<https://developers.heygen.com/image-to-video>.
+quality". For anything more than a script read by one of the person's
+looks, use `generate`.
 
 ## HEVC / H.265 sources
 

@@ -4,44 +4,52 @@ A workspace for an AI agent to cut and edit videos from natural-language instruc
 
 ## Skills
 
-- [Hyperframes](https://github.com/heygen-com/hyperframes): HTML-based video compositions, animation, and rendering. All 20 published skills are bundled; the `/hyperframes` router selects the owning workflow and loads the rest on demand.
-- [Remotion](https://github.com/remotion-dev/skills): React-based video composition skills. All 12 published skills are bundled; `/remotion-best-practices` routes to the rest.
+- [Hyperframes](https://github.com/heygen-com/hyperframes): HTML-based video compositions, animation, and rendering. All 9 published skills are bundled: `/hyperframes` is the entry point and routes to its own references plus `/hyperframes-cli`, `/hyperframes-registry`, `/media-use`, `/reverse-any-video`, `/style-sampling`, `/slideshow`, `/figma` and `/remotion-to-hyperframes`.
+- [Remotion](https://github.com/remotion-dev/skills): React-based video composition skills. All 14 published skills are bundled; `/remotion-best-practices` routes to the rest.
 - [FFmpeg skill](https://github.com/kajisho5/ffmpeg-skill): local cutting, joining, reframing, audio editing, and export verification.
 - [hf2capcut](.agents/skills/hf2capcut/SKILL.md): project-local guidance for converting Hyperframes compositions into editable 剪映专业版 or CapCut drafts using `bunx`.
 
-Skills are installed in `.agents/skills/` for Codex only — never in the user-level `~/.agents/skills` or any other agent's global skills directory. `skills-lock.json` records the Hyperframes and Remotion skills managed by `bunx skills`; FFmpeg skill is excluded from `bunx skills` (it ships its own installer), and hf2capcut is maintained in this repository.
+Skills are installed in `.agents/skills/` for Codex only — never in the user-level `~/.agents/skills` or any other agent's global skills directory. `skills-lock.json` records the Hyperframes and Remotion skills managed by `bunx skills`; FFmpeg skill is excluded from `bunx skills` (it ships its own installer), and hf2capcut is maintained in this repository. Each lock entry's `computedHash` is the hash of the unpatched upstream content, so it does not match the bundled files after the patch step below; the lock is the provenance record, and restoring from it yields unpatched files.
 
 ## Setup
 
-Install Bun, Python 3.9+, and FFmpeg (including `ffprobe`), then open this repository in Codex. The bundled skills are available on the next turn.
+Install Bun, Node.js 22.19+, Python 3.10+, FFmpeg 6.1+ (including `ffprobe`), and `opencode`, then open this repository in Codex. The bundled skills are available on the next turn.
 
 To reinstall or update the skills in this project:
 
-```powershell
-./scripts/update-skills.ps1
+```sh
+bun scripts/update-skills.js
 ```
 
 Hyperframes and Remotion are installed and updated through `bunx skills` and tracked in `skills-lock.json`. FFmpeg skill ships its own installer, so it is deliberately excluded from `bunx skills` and refreshed with `bunx ffmpeg-skill --dir .agents/skills` (project-local, never `~/.agents`).
 
-To run the updates by hand:
+`bunx skills add` never removes a skill upstream retired, so the script resolves the published set per source and prunes the retired directories and lock entries itself. Upstream folded the former Hyperframes workflow skills (`embedded-captions`, `faceless-explainer`, `general-video`, `motion-graphics`, `music-to-video`, `pr-to-video`, `product-launch-video`, `talking-head-recut`) and five `hyperframes-*` domain skills (`hyperframes-animation`, `hyperframes-audio`, `hyperframes-core`, `hyperframes-creative`, `hyperframes-keyframes`) into the `/hyperframes` references and `/media-use`.
 
-```powershell
+The script then has opencode rewrite the bundled files so they never tell an agent to install skills into a user-level directory, and prefer `bunx` over `npx`. That rewrite also makes the HyperFrames CLI launcher refuse every `skills` subcommand and run the CLI with `HYPERFRAMES_SKIP_SKILLS=1`, so the CLI itself neither installs skills globally nor prints its own refresh prompt. Afterwards the script checks both properties and fails if either is missing:
+
+```sh
+bun scripts/update-skills.js --verify
+```
+
+To run the installs by hand:
+
+```sh
 bunx skills add heygen-com/hyperframes --skill '*' -a codex --copy -y
 bunx skills add remotion-dev/skills --skill '*' -a codex --copy -y
 bunx ffmpeg-skill --dir .agents/skills
 ```
 
-This installs all 20 published Hyperframes skills and all 12 Remotion skills into `.agents/skills/` as real files (`--copy`, not symlinks). It resolves the skills.sh registry blob, which can lag upstream `main` by hours; the docs' freshness command (`npx hyperframes skills update`) writes user-level skills for every detected agent, so it is not used here.
+This installs all 9 published Hyperframes skills and all 14 Remotion skills into `.agents/skills/` as real files (`--copy`, not symlinks). It resolves the skills.sh registry blob, which can lag upstream `main` by hours; the docs' freshness command (`npx hyperframes skills update`) writes user-level skills for every detected agent, so it is not used here. Running these by hand gives an unpatched tree: no prune, and the bundled files still carry the upstream install prompts and `npx`. Use `scripts/update-skills.js` instead.
 
 To delete those global copies (Claude, Gemini, Codex, and other agent skill dirs) without touching this repo:
 
-```powershell
-./scripts/cleanup-global-skills.ps1
+```sh
+bun scripts/cleanup-global-skills.js          # add --dry-run to preview
 ```
 
 Check local editing capabilities:
 
-```powershell
+```sh
 python .agents/skills/ffmpeg-skill/scripts/_contract.py doctor --json
 ```
 
@@ -53,4 +61,4 @@ Keep footage in `media/` and renders in `output/` (both ignored by Git). For exa
 
 ## License
 
-Project-owned files are licensed under the [Mozilla Public License 2.0](LICENSE). Bundled third-party skills retain their upstream licenses: Hyperframes is Apache-2.0 (see `third-party/hyperframes-LICENSE`), and FFmpeg skill is MIT (see `third-party/ffmpeg-skill-LICENSE`).
+Project-owned files are licensed under the [Mozilla Public License 2.0](LICENSE). Bundled third-party skills retain their upstream licenses: Hyperframes is Apache-2.0 (see `third-party/hyperframes-LICENSE`), and FFmpeg skill is MIT (see `third-party/ffmpeg-skill-LICENSE`). The bundled skill files are modified copies of upstream: `scripts/update-skills.js` rewrites them after every install.

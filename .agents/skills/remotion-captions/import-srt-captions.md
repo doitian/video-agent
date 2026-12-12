@@ -17,7 +17,6 @@ First, the @remotion/captions package needs to be installed.
 If it is not installed, use the following command:
 
 ```bash
-npx remotion add @remotion/captions # If project uses npm
 bunx remotion add @remotion/captions # If project uses bun
 yarn remotion add @remotion/captions # If project uses yarn
 pnpm exec remotion add @remotion/captions # If project uses pnpm
@@ -29,7 +28,7 @@ Use `staticFile()` to reference an `.srt` file in your `public` folder, then fet
 
 ```tsx
 import { useState, useEffect, useCallback } from "react";
-import { AbsoluteFill, staticFile, useDelayRender } from "remotion";
+import { staticFile, useDelayRender } from "remotion";
 import { parseSrt } from "@remotion/captions";
 import type { Caption } from "@remotion/captions";
 
@@ -59,9 +58,9 @@ export const MyComponent: React.FC = () => {
   }
 
   return (
-    <AbsoluteFill>
+    <>
       {/* Use captions here */}
-    </AbsoluteFill>
+    </>
   );
 };
 ```

@@ -1,197 +1,189 @@
 {
-  "version": 1,
   "skills": {
-    "embedded-captions": {
-      "source": "heygen-com/hyperframes",
-      "sourceType": "github",
-      "skillPath": "skills/embedded-captions/SKILL.md",
-      "computedHash": "4ae1458fa216cc0bb712a81193f272ceba10b7ef546e996ec1422497c3cfb65e"
-    },
-    "faceless-explainer": {
-      "source": "heygen-com/hyperframes",
-      "sourceType": "github",
-      "skillPath": "skills/faceless-explainer/SKILL.md",
-      "computedHash": "641f6260f9b9c524b8f954133200cc4dde2a4dcdfe6918e177cc73e62273c5df"
-    },
     "figma": {
-      "source": "heygen-com/hyperframes",
-      "sourceType": "github",
+      "commit": "f21c58309480973e55ef09e814be8b1c0a4830c0",
+      "computedHash": "8b33ef0be9ae3900b94dc6ad05b592bb8be200b1ca2b70ae74b615945f4419b2",
+      "installMode": "copy",
       "skillPath": "skills/figma/SKILL.md",
-      "computedHash": "036ab209910487e3bfeba7423318d1c7576f3179fe4d69551621ac95c72216d3"
-    },
-    "general-video": {
       "source": "heygen-com/hyperframes",
-      "sourceType": "github",
-      "skillPath": "skills/general-video/SKILL.md",
-      "computedHash": "22c8132f4a811ac2e402005552b738a8a5cdb741852ad760c3209c65d7b788dc"
+      "sourceType": "github"
     },
     "hyperframes": {
-      "source": "heygen-com/hyperframes",
-      "sourceType": "github",
+      "commit": "f21c58309480973e55ef09e814be8b1c0a4830c0",
+      "computedHash": "4538fb1f9dd34f7be278395b956562f699a58fea7f67bfe5ee5da1653741f8bd",
+      "installMode": "copy",
       "skillPath": "skills/hyperframes/SKILL.md",
-      "computedHash": "33b38182e17a79539be1e8ea0e6d4fa6dac4489b8641b851da5940ee58895feb"
-    },
-    "hyperframes-animation": {
       "source": "heygen-com/hyperframes",
-      "sourceType": "github",
-      "skillPath": "skills/hyperframes-animation/SKILL.md",
-      "computedHash": "ef98227adde752fac33fa4e98cea3c32e3623054c9e09e7253f2be7f00495d36"
-    },
-    "hyperframes-audio": {
-      "source": "heygen-com/hyperframes",
-      "sourceType": "github",
-      "skillPath": "skills/hyperframes-audio/SKILL.md",
-      "computedHash": "0761783373029943ba6b59620d9ca4689b07fcfa7243e45eb83b29c9cf598389"
+      "sourceType": "github"
     },
     "hyperframes-cli": {
-      "source": "heygen-com/hyperframes",
-      "sourceType": "github",
+      "commit": "f21c58309480973e55ef09e814be8b1c0a4830c0",
+      "computedHash": "2746c9df77fcba4d67f24a2eab498b4a82f928d06fa137c33bab7feb81d95891",
+      "installMode": "copy",
       "skillPath": "skills/hyperframes-cli/SKILL.md",
-      "computedHash": "26a9991c5b3b9e9eaeb8915f17f420bea362cd84967f40b3be5819c97f974871"
-    },
-    "hyperframes-core": {
       "source": "heygen-com/hyperframes",
-      "sourceType": "github",
-      "skillPath": "skills/hyperframes-core/SKILL.md",
-      "computedHash": "d8e1d14aecc1ef3ab5403091049e95cf017424fbd153a9f1ade1d2aebf81bdf8"
-    },
-    "hyperframes-creative": {
-      "source": "heygen-com/hyperframes",
-      "sourceType": "github",
-      "skillPath": "skills/hyperframes-creative/SKILL.md",
-      "computedHash": "8483595fb0beaa4bdbc878a94e55ca7bb02994b26f8d01dfdd44470579a8d168"
-    },
-    "hyperframes-keyframes": {
-      "source": "heygen-com/hyperframes",
-      "sourceType": "github",
-      "skillPath": "skills/hyperframes-keyframes/SKILL.md",
-      "computedHash": "fc5657f4f5cbbeeab23f951ed739e0fe9e29a9865cdabb80d9e87840628a2a46"
+      "sourceType": "github"
     },
     "hyperframes-registry": {
-      "source": "heygen-com/hyperframes",
-      "sourceType": "github",
+      "commit": "f21c58309480973e55ef09e814be8b1c0a4830c0",
+      "computedHash": "cfcf1f25e3591f334dc98e237daf135c89d68f06c1994a18a621fca5cee1c392",
+      "installMode": "copy",
       "skillPath": "skills/hyperframes-registry/SKILL.md",
-      "computedHash": "610456c5b6aa1b05a6594e85ab591ad78c52a7bef5ad8e40221058bb56210d9d"
+      "source": "heygen-com/hyperframes",
+      "sourceType": "github"
     },
     "media-use": {
-      "source": "heygen-com/hyperframes",
-      "sourceType": "github",
+      "commit": "f21c58309480973e55ef09e814be8b1c0a4830c0",
+      "computedHash": "0d3753225c956ace9ffdcae42f98fa78c5b6ca621f38a3a53fc7fea2f76040c9",
+      "installMode": "copy",
       "skillPath": "skills/media-use/SKILL.md",
-      "computedHash": "b01947a858ea78a25e7bb145431f4c0fc39f13b041bbd33a63476dfcffe22a5b"
-    },
-    "motion-graphics": {
       "source": "heygen-com/hyperframes",
-      "sourceType": "github",
-      "skillPath": "skills/motion-graphics/SKILL.md",
-      "computedHash": "d1ad5ab07f7c796cdd309315b239865cd6945c93d301f0db2cebdff269228277"
-    },
-    "music-to-video": {
-      "source": "heygen-com/hyperframes",
-      "sourceType": "github",
-      "skillPath": "skills/music-to-video/SKILL.md",
-      "computedHash": "5bf8626971ba9160dfa88d6b5360eaa7dcf7c2dc8c2fb774bec2975dc64d1cec"
-    },
-    "pr-to-video": {
-      "source": "heygen-com/hyperframes",
-      "sourceType": "github",
-      "skillPath": "skills/pr-to-video/SKILL.md",
-      "computedHash": "808461b6b25dd9ada3175f1721e3e66ed977c59fd95e3ebcf2934a53c4ded690"
-    },
-    "product-launch-video": {
-      "source": "heygen-com/hyperframes",
-      "sourceType": "github",
-      "skillPath": "skills/product-launch-video/SKILL.md",
-      "computedHash": "c4e7809259c7858767d52bc6684b50f52a8d32bd80fd0ec33228f8e8104e884d"
+      "sourceType": "github"
     },
     "remotion-best-practices": {
-      "source": "remotion-dev/skills",
-      "sourceType": "github",
+      "commit": "95b307d6c8b2de01548b5c8f8a1e396c18c83bbd",
+      "computedHash": "f4dfae9c1b7d3ae4af86983b706fbbeb539e9b771927d86daf0541d55186135e",
+      "installMode": "copy",
       "skillPath": "skills/remotion-best-practices/SKILL.md",
-      "computedHash": "06834a41e1813096730e4ed306171a0fd3765ae8db450e6543855f3bedbdd654"
+      "source": "remotion-dev/skills",
+      "sourceType": "github"
     },
     "remotion-captions": {
-      "source": "remotion-dev/skills",
-      "sourceType": "github",
+      "commit": "95b307d6c8b2de01548b5c8f8a1e396c18c83bbd",
+      "computedHash": "a688cbf375a867987906cf3c93383bd1a40e500573a8dc7fc8a219527418260e",
+      "installMode": "copy",
       "skillPath": "skills/remotion-captions/SKILL.md",
-      "computedHash": "6cb498e4582c8510d61637824bff94db00f97384c6e03ec66c879fd16aae92f5"
+      "source": "remotion-dev/skills",
+      "sourceType": "github"
     },
     "remotion-create": {
-      "source": "remotion-dev/skills",
-      "sourceType": "github",
+      "commit": "95b307d6c8b2de01548b5c8f8a1e396c18c83bbd",
+      "computedHash": "5745b817779398925339164e8ad8094087efbaa1f04045c9ac02940fe52e9d16",
+      "installMode": "copy",
       "skillPath": "skills/remotion-create/SKILL.md",
-      "computedHash": "c5fea16faebcc0704c88b172edf8a492876b6e870b1b24583db07057780f22b4"
+      "source": "remotion-dev/skills",
+      "sourceType": "github"
     },
     "remotion-docs": {
-      "source": "remotion-dev/skills",
-      "sourceType": "github",
+      "commit": "95b307d6c8b2de01548b5c8f8a1e396c18c83bbd",
+      "computedHash": "b0bce2d12e00baeab4696619b0f5b48205e4f138518cae2147cb8a384150dede",
+      "installMode": "copy",
       "skillPath": "skills/remotion-docs/SKILL.md",
-      "computedHash": "7c146c0f54b0513b2e23f75311bad877489868755a2043954e15e7961fffdfdc"
+      "source": "remotion-dev/skills",
+      "sourceType": "github"
+    },
+    "remotion-elements": {
+      "commit": "95b307d6c8b2de01548b5c8f8a1e396c18c83bbd",
+      "computedHash": "eef54a221734993ba73dd409e11e3d75fd331fc734bcb42b31d76c49d62c3578",
+      "installMode": "copy",
+      "skillPath": "skills/remotion-elements/SKILL.md",
+      "source": "remotion-dev/skills",
+      "sourceType": "github"
     },
     "remotion-interactivity": {
-      "source": "remotion-dev/skills",
-      "sourceType": "github",
+      "commit": "95b307d6c8b2de01548b5c8f8a1e396c18c83bbd",
+      "computedHash": "b8a2ae109c87db04a4d1f4715c4b233f4cdceb7ed542dd32841a9fa904abde61",
+      "installMode": "copy",
       "skillPath": "skills/remotion-interactivity/SKILL.md",
-      "computedHash": "3915c6121ec10103665d71b4a2ff4278709ab7135b16373c0abba856ed43a975"
+      "source": "remotion-dev/skills",
+      "sourceType": "github"
+    },
+    "remotion-license": {
+      "commit": "95b307d6c8b2de01548b5c8f8a1e396c18c83bbd",
+      "computedHash": "f0f0c783fadc60e240cd5dc8ef9c02c1a448e6b84d49831b709d1cb991e14f6f",
+      "installMode": "copy",
+      "skillPath": "skills/remotion-license/SKILL.md",
+      "source": "remotion-dev/skills",
+      "sourceType": "github"
     },
     "remotion-maps": {
-      "source": "remotion-dev/skills",
-      "sourceType": "github",
+      "commit": "95b307d6c8b2de01548b5c8f8a1e396c18c83bbd",
+      "computedHash": "08483bbaa46c7f025993f9b518e80c43fcbfd0f4f907422c6b64123e14cf9828",
+      "installMode": "copy",
       "skillPath": "skills/remotion-maps/SKILL.md",
-      "computedHash": "b01be7910dc7e26fad728e972eb31fa9ae9bd11683d0880d8f0ada3798a425de"
+      "source": "remotion-dev/skills",
+      "sourceType": "github"
     },
     "remotion-markup": {
-      "source": "remotion-dev/skills",
-      "sourceType": "github",
+      "commit": "95b307d6c8b2de01548b5c8f8a1e396c18c83bbd",
+      "computedHash": "7a2c2fae9a8ede7c5d0bc8bc7ebd52190e7ccfb4e1e3c3e2a053abddb05e788e",
+      "installMode": "copy",
       "skillPath": "skills/remotion-markup/SKILL.md",
-      "computedHash": "6d1f2cd995ab07a8291d7edc325e32bfbf6a900391303dba5b1bc9d7ddf75418"
+      "source": "remotion-dev/skills",
+      "sourceType": "github"
     },
     "remotion-multimedia": {
-      "source": "remotion-dev/skills",
-      "sourceType": "github",
+      "commit": "95b307d6c8b2de01548b5c8f8a1e396c18c83bbd",
+      "computedHash": "6f404ff1f5c8fb4bfc760cfa4a2961c472da696d7e8181c17251c024acf27445",
+      "installMode": "copy",
       "skillPath": "skills/remotion-multimedia/SKILL.md",
-      "computedHash": "c2ba3daabaeefa21f79c5d561bb9c4b2e4e1dd79e1502306a10ed8f87fcdc4d9"
+      "source": "remotion-dev/skills",
+      "sourceType": "github"
     },
     "remotion-render": {
-      "source": "remotion-dev/skills",
-      "sourceType": "github",
+      "commit": "95b307d6c8b2de01548b5c8f8a1e396c18c83bbd",
+      "computedHash": "5b2b927c920d6f9574d16ffce53a1d0df85b8882ac8486974ceb4e055cae5620",
+      "installMode": "copy",
       "skillPath": "skills/remotion-render/SKILL.md",
-      "computedHash": "f03d0d25b05fb655e0060288c36ee8f9cf5f633925a7669a8815db43fd20ff8e"
+      "source": "remotion-dev/skills",
+      "sourceType": "github"
     },
     "remotion-saas": {
-      "source": "remotion-dev/skills",
-      "sourceType": "github",
+      "commit": "95b307d6c8b2de01548b5c8f8a1e396c18c83bbd",
+      "computedHash": "e3336c120d2321cdd83399eaad689547f416ae8b4a7327c16933e2854b2be660",
+      "installMode": "copy",
       "skillPath": "skills/remotion-saas/SKILL.md",
-      "computedHash": "df48633b09b49bb82544f3f397b9766dc684c8a4f5b892885b2cd32cabcd0e49"
+      "source": "remotion-dev/skills",
+      "sourceType": "github"
     },
     "remotion-studio": {
-      "source": "remotion-dev/skills",
-      "sourceType": "github",
+      "commit": "95b307d6c8b2de01548b5c8f8a1e396c18c83bbd",
+      "computedHash": "c68f2b9423f58a691bcf1d9f5bdb7d1c8d5a44ee1d85777321d0dfb00877d1c1",
+      "installMode": "copy",
       "skillPath": "skills/remotion-studio/SKILL.md",
-      "computedHash": "20616ca07c5dce80564715142303e4332b90b03b5a807e3ecdc574ada8b05c9c"
+      "source": "remotion-dev/skills",
+      "sourceType": "github"
     },
     "remotion-to-hyperframes": {
-      "source": "heygen-com/hyperframes",
-      "sourceType": "github",
+      "commit": "f21c58309480973e55ef09e814be8b1c0a4830c0",
+      "computedHash": "ea21b96d1a9a033f89585f2c4d01506f35aab91768e49c9c6b704a6eee972777",
+      "installMode": "copy",
       "skillPath": "skills/remotion-to-hyperframes/SKILL.md",
-      "computedHash": "d74f16fb21ec1dfe40a467d030d7fdff44b407ce956baa3953c88594704f93f8"
+      "source": "heygen-com/hyperframes",
+      "sourceType": "github"
     },
     "remotion-upgrade": {
-      "source": "remotion-dev/skills",
-      "sourceType": "github",
+      "commit": "95b307d6c8b2de01548b5c8f8a1e396c18c83bbd",
+      "computedHash": "dc38202809c809b3482ee3e236e887e9d1b75224f8c3d4753387421191a27cfd",
+      "installMode": "copy",
       "skillPath": "skills/remotion-upgrade/SKILL.md",
-      "computedHash": "5c593789f3f7e5da170365ed9f0638af5cd217abd73d67065ee3519456d8f287"
+      "source": "remotion-dev/skills",
+      "sourceType": "github"
+    },
+    "reverse-any-video": {
+      "commit": "f21c58309480973e55ef09e814be8b1c0a4830c0",
+      "computedHash": "7caabe833b4754547172f08c37654a237212b8fa91852f68c722c8c9aee4914b",
+      "installMode": "copy",
+      "skillPath": "skills/reverse-any-video/SKILL.md",
+      "source": "heygen-com/hyperframes",
+      "sourceType": "github"
     },
     "slideshow": {
-      "source": "heygen-com/hyperframes",
-      "sourceType": "github",
+      "commit": "f21c58309480973e55ef09e814be8b1c0a4830c0",
+      "computedHash": "b0c3701a36602b39c169cbcbde5918e8c0f5dcadf93535d55f0578deb445f24d",
+      "installMode": "copy",
       "skillPath": "skills/slideshow/SKILL.md",
-      "computedHash": "1237dae07c225360c02220598556b8becd8d93f7a35ee59466795cea2eb4019b"
-    },
-    "talking-head-recut": {
       "source": "heygen-com/hyperframes",
-      "sourceType": "github",
-      "skillPath": "skills/talking-head-recut/SKILL.md",
-      "computedHash": "9948aafd8083330381a4422cf72197ab22135c6c2f2126e1ccedef5ecdd1d67e"
+      "sourceType": "github"
+    },
+    "style-sampling": {
+      "commit": "f21c58309480973e55ef09e814be8b1c0a4830c0",
+      "computedHash": "363a54cf4d4dc30dc50864405f97267b9d3460fcdf34638149b244d3157f928c",
+      "installMode": "copy",
+      "skillPath": "skills/style-sampling/SKILL.md",
+      "source": "heygen-com/hyperframes",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }
