@@ -52,12 +52,13 @@ pins a release older than its floor.
 
 For a plugin installation, these rules also apply in every skill and reference:
 
-- Do not install skills through the HyperFrames or skills CLI. The skills this project uses are
-  already present under `.agents/skills`; ask the person to refresh them with `bun scripts/update-skills.js` from the repository root. Read the
-  skill at `<PLUGIN_ROOT>/skills/<name>/SKILL.md`; report a missing bundled skill instead of
-  downloading a different release. Resolve all skill references inside this bundle, even if a
-  standalone copy is also installed. Claude exposes the router as `/hyperframes:hyperframes`; other
-  clients may expose `/hyperframes`.
+- Do not install skills through the HyperFrames or skills CLI. The skills this
+  project uses are already present under `.agents/skills`; ask the person to
+  refresh them with `bun scripts/update-skills.js` from the repository root. Read the skill at
+  `<PLUGIN_ROOT>/skills/<name>/SKILL.md`; report a missing bundled skill instead
+  of downloading a different release. Resolve all skill references inside this
+  bundle, even if a standalone copy is also installed. Claude exposes the router
+  as `/hyperframes:hyperframes`; other clients may expose `/hyperframes`.
 - The launcher selects the manifest's CLI version and disables automatic standalone skill
   installation, including during `init`. The first call may download that exact
   CLI version through npm. A download failure is an error, not permission to use
@@ -70,7 +71,7 @@ For a plugin installation, these rules also apply in every skill and reference:
   project or a temporary directory. Pass this plugin root and launcher convention
   to any delegated agent so it does not fall back to global skills.
 
-The skills this project uses are already present under `.agents/skills`; ask the person to refresh
-them with `bun scripts/update-skills.js` from the repository root. Do not update an installed plugin yourself.
+Newer skills come through the client's plugin update flow and a session reload,
+which the person runs. Do not update an installed plugin yourself.
 
 The launcher suppresses CLI update notices as well as standalone skill refreshes, including when running an older CLI with a stale notice cache. It passes the release as `HYPERFRAMES_PLUGIN_VERSION` for plugin-aware helpers and as `HYPERFRAMES_SKILL_PKG_VERSION` for the existing helper-package bootstrap. Our release process versions those packages together.

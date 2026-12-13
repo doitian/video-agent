@@ -1,6 +1,6 @@
-# Skill lifecycle and freshness
+# Skill installation and freshness
 
-Read this reference when diagnosing unexpected skill behavior, or when setting up HyperFrames in CI (see `HYPERFRAMES_SKIP_SKILLS` below). The skills this project uses are already present under `.agents/skills`; ask the person to refresh them with `bun scripts/update-skills.js` from the repository root. Do not install skills through the HyperFrames or skills CLI.
+Read this reference when diagnosing unexpected skill behavior, or when setting up HyperFrames in CI (see `HYPERFRAMES_SKIP_SKILLS` below). Do not install skills through the HyperFrames or skills CLI. The skills this project uses are already present under `.agents/skills`; ask the person to refresh them with `bun scripts/update-skills.js` from the repository root.
 
 For a plugin installation, follow [plugin execution rules](plugin-installation.md); the plugin manager owns updates and every skill is bundled. The notes below apply only to standalone skills.
 
@@ -9,15 +9,15 @@ For a plugin installation, follow [plugin execution rules](plugin-installation.m
 
 ## What `init` does
 
-Without `--skip-skills`, `hyperframes init` installs the core set when it is missing and leaves every skill that is already installed as it is: it never refreshes, replaces or removes one. Installing the core set is not this project's path, so pass `--skip-skills` whenever you run `init`. The skills this project uses are already present under `.agents/skills`; ask the person to refresh them with `bun scripts/update-skills.js` from the repository root. Offline or rate-limited checks degrade gracefully and do not fail project scaffolding.
+Without `--skip-skills`, `bunx hyperframes init` installs the core set when it is missing and leaves every skill that is already installed as it is: it never refreshes, replaces or removes one. Installing the core set is not this project's path, so pass `--skip-skills` whenever you run `init`. The skills this project uses are already present under `.agents/skills`; ask the person to refresh them with `bun scripts/update-skills.js` from the repository root. Offline or rate-limited checks degrade gracefully and do not fail project scaffolding.
 
-`--skip-skills` makes `init` leave skills alone. `HYPERFRAMES_SKIP_SKILLS=1` does the same for CI and tests.
+`--skip-skills` makes `init` leave skills alone. `HYPERFRAMES_SKIP_SKILLS=1` does the same for CI and tests, and it keeps an install pinned to one commit pinned.
 
 ## Stale-skills notice
 
 After `render`, `lint` and `validate`, the CLI prints `N HyperFrames skills out of date or missing` to stderr when the cached check finds stale skills, so an agent run without a terminal sees it too. It is off in CI, in dev, with `HYPERFRAMES_NO_UPDATE_CHECK=1` and with `HYPERFRAMES_SKIP_SKILLS=1`, and runs with `--json` too, since it only writes stderr and leaves `--json` stdout untouched.
 
-Keep working from the installed skills; when a refresh is warranted, ask the person to run `bun scripts/update-skills.js` from the repository root. Do not continue from a remembered skill.
+If the CLI prints it, relay the reminder to the person and keep working from the installed skills; do not continue from a remembered skill. A refresh is theirs: `bun scripts/update-skills.js` from the repository root.
 
 ## Keep the project's CLI current
 

@@ -167,23 +167,25 @@ export function invocation(
     release = standaloneRelease(env.HYPERFRAMES_STANDALONE_CLI_VERSION);
   }
   // This project keeps its skills under .agents/skills and never installs them at user level, so
-  // the launcher runs no skill command in either mode. Refreshing them is `bun
-  // scripts/update-skills.js` from the repository root.
-  if (args[0] === "skills")
+  // the launcher runs no skill command in either mode. The person refreshes them by running
+  // `bun scripts/update-skills.js` from the repository root. Global flags may precede the
+  // subcommand, so refuse a `skills` command wherever it lands, not only as the first argument.
+  const command = args.find((arg) => !String(arg).startsWith("-"));
+  if (command === "skills")
     throw new Error(
       "This launcher does not run skill commands: installing or refreshing skills would write user-level copies. Refresh the project's skills with `bun scripts/update-skills.js` from the repository root.",
     );
-  // Always set: it stops `init` from installing skills globally and silences the CLI's
-  // stale-skills refresh notice, in a plugin install and standalone alike. The CLI's own update
-  // notice stays on for a standalone install, as upstream had it.
+  // Always set, in a plugin install and standalone alike: they stop `init` from installing skills
+  // globally, and silence the CLI's stale-skills and update notices, so the CLI never points anyone
+  // at a skills command.
   const childEnv = {
     ...withoutNpmConfig(env),
     HYPERFRAMES_SKIP_SKILLS: "1",
+    HYPERFRAMES_NO_UPDATE_CHECK: "1",
     ...(version
       ? {
           HYPERFRAMES_SKILL_PKG_VERSION: version,
           HYPERFRAMES_PLUGIN_VERSION: version,
-          HYPERFRAMES_NO_UPDATE_CHECK: "1",
         }
       : {}),
   };
@@ -199,10 +201,16 @@ export function invocation(
   const startCwd = runnerCwd ?? runnerFolder();
   if (platform !== "win32") return { command: "bunx", args: cliArgs, env: cliEnv, cwd: startCwd };
   // Bun installs bunx.exe beside bun.exe. Spawning that file directly avoids the .cmd shim a
-  // package manager may create, which Node cannot execute without a shell.
+  // package manager may create, which Node cannot execute without a shell. A Bun a package manager
+  // installed elsewhere is found on PATH, whatever case Windows reports its name in.
+  const pathName = Object.keys(env).find((name) => name.toUpperCase() === "PATH");
+  const pathDirs = String(pathName ? env[pathName] : "")
+    .split(";")
+    .filter(Boolean);
   const candidates = [
     env.BUN_INSTALL && win32.join(env.BUN_INSTALL, "bin", "bunx.exe"),
     env.USERPROFILE && win32.join(env.USERPROFILE, ".bun", "bin", "bunx.exe"),
+    ...pathDirs.map((dir) => win32.join(dir, "bunx.exe")),
   ].filter(Boolean);
   const bunx = candidates.find(pathExists);
   if (!bunx)

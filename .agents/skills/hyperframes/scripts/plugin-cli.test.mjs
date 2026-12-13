@@ -82,12 +82,20 @@ test("a standalone install runs the newest CLI that moves into the project", () 
   assert.deepEqual(result.env, {
     PATH: "/bin",
     HYPERFRAMES_SKIP_SKILLS: "1",
+    HYPERFRAMES_NO_UPDATE_CHECK: "1",
     HYPERFRAMES_PLUGIN_CWD: "/work/project",
   });
 });
 
 test("a standalone install never runs a skill command and never installs skills", () => {
-  for (const args of [["skills"], ["skills", "update"], ["skills", "check"]]) {
+  for (const args of [
+    ["skills"],
+    ["skills", "update"],
+    ["skills", "check"],
+    ["skills", "install"],
+    ["--json", "skills", "update"],
+    ["--cli-version", "latest", "skills", "update"],
+  ]) {
     assert.throws(
       () =>
         invocation(args, {
@@ -108,6 +116,7 @@ test("a standalone install never runs a skill command and never installs skills"
     runnerCwd: "/home/person",
   });
   assert.equal(result.env.HYPERFRAMES_SKIP_SKILLS, "1");
+  assert.equal(result.env.HYPERFRAMES_NO_UPDATE_CHECK, "1");
 });
 
 test("manifest pins and standalone selectors use the same exact release syntax", (t) => {
@@ -148,6 +157,7 @@ test("standalone release selection keeps bunx in the home folder and passes only
     assert.deepEqual(run.args, [`hyperframes@${release}`, ...args]);
     assert.deepEqual(run.env, {
       HYPERFRAMES_SKIP_SKILLS: "1",
+      HYPERFRAMES_NO_UPDATE_CHECK: "1",
       HYPERFRAMES_PLUGIN_CWD: options.cwd,
     });
   }
@@ -209,7 +219,7 @@ test("pins CLI, suppresses standalone refresh, preserves unrelated environment",
   const result = invocation(["init", "project with spaces", "--non-interactive"], {
     version: "1.2.3",
     platform: "darwin",
-    env: { PATH: "/bin", HYPERFRAMES_SKIP_SKILLS: "0" },
+    env: { PATH: "/bin", HYPERFRAMES_SKIP_SKILLS: "0", HYPERFRAMES_NO_UPDATE_CHECK: "0" },
     cwd: "/work/project",
     runnerCwd: "/home/person",
   });
@@ -229,7 +239,18 @@ test("pins CLI, suppresses standalone refresh, preserves unrelated environment",
     HYPERFRAMES_NO_UPDATE_CHECK: "1",
     HYPERFRAMES_PLUGIN_CWD: "/work/project",
   });
-  assert.throws(() => invocation(["skills"], { version: "1.2.3" }), /does not run skill commands/);
+  for (const args of [
+    ["skills"],
+    ["skills", "update"],
+    ["skills", "check"],
+    ["--json", "skills", "update"],
+    ["--yes", "skills", "install"],
+  ]) {
+    assert.throws(
+      () => invocation(args, { version: "1.2.3", platform: "darwin", env: {} }),
+      /does not run skill commands/,
+    );
+  }
 });
 
 // fails without the fix: npm settings in the caller's environment (as `npm run` exports them) reached bunx.
@@ -271,6 +292,24 @@ test("Windows launches bunx without shell argument interpretation", () => {
   assert.equal(result.command, bunx);
   assert.equal(result.cwd, String.raw`C:\Users\person`);
   assert.deepEqual(result.args, ["hyperframes@1.2.3", "render", "a & b"]);
+  const onPath = String.raw`C:\tools\bun\bunx.exe`;
+  const fromPath = invocation(["render"], {
+    version: "1.2.3",
+    platform: "win32",
+    env: { PATH: String.raw`C:\Windows;C:\tools\bun` },
+    pathExists: (p) => p === onPath,
+    runnerCwd: String.raw`C:\Users\person`,
+  });
+  assert.equal(fromPath.command, onPath);
+  assert.deepEqual(fromPath.args, ["hyperframes@1.2.3", "render"]);
+  const fromPathKey = invocation(["render"], {
+    version: "1.2.3",
+    platform: "win32",
+    env: { Path: String.raw`C:\Windows;C:\tools\bun` },
+    pathExists: (p) => p === onPath,
+    runnerCwd: String.raw`C:\Users\person`,
+  });
+  assert.equal(fromPathKey.command, onPath);
   assert.throws(
     () =>
       invocation([], {
@@ -519,6 +558,7 @@ for (const [layout, bundle, workDir] of [
         assert.deepEqual(withManifest[0], {
           args: [STANDALONE_CLI, "--version"],
           skip: "1",
+          noUpdate: "1",
         });
         rmSync(join(root, manifest));
         assert.deepEqual(withManifest, [run("--version"), run("check")]);

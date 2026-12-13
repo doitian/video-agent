@@ -1,7 +1,7 @@
 {
   "skills": {
     "figma": {
-      "commit": "f21c58309480973e55ef09e814be8b1c0a4830c0",
+      "commit": "f83d6d9a7a55f520fa76b8564f4fa56b2b98f535",
       "computedHash": "8b33ef0be9ae3900b94dc6ad05b592bb8be200b1ca2b70ae74b615945f4419b2",
       "installMode": "copy",
       "skillPath": "skills/figma/SKILL.md",
@@ -9,7 +9,7 @@
       "sourceType": "github"
     },
     "hyperframes": {
-      "commit": "f21c58309480973e55ef09e814be8b1c0a4830c0",
+      "commit": "f83d6d9a7a55f520fa76b8564f4fa56b2b98f535",
       "computedHash": "4538fb1f9dd34f7be278395b956562f699a58fea7f67bfe5ee5da1653741f8bd",
       "installMode": "copy",
       "skillPath": "skills/hyperframes/SKILL.md",
@@ -17,7 +17,7 @@
       "sourceType": "github"
     },
     "hyperframes-cli": {
-      "commit": "f21c58309480973e55ef09e814be8b1c0a4830c0",
+      "commit": "f83d6d9a7a55f520fa76b8564f4fa56b2b98f535",
       "computedHash": "2746c9df77fcba4d67f24a2eab498b4a82f928d06fa137c33bab7feb81d95891",
       "installMode": "copy",
       "skillPath": "skills/hyperframes-cli/SKILL.md",
@@ -25,7 +25,7 @@
       "sourceType": "github"
     },
     "hyperframes-registry": {
-      "commit": "f21c58309480973e55ef09e814be8b1c0a4830c0",
+      "commit": "f83d6d9a7a55f520fa76b8564f4fa56b2b98f535",
       "computedHash": "cfcf1f25e3591f334dc98e237daf135c89d68f06c1994a18a621fca5cee1c392",
       "installMode": "copy",
       "skillPath": "skills/hyperframes-registry/SKILL.md",
@@ -33,8 +33,8 @@
       "sourceType": "github"
     },
     "media-use": {
-      "commit": "f21c58309480973e55ef09e814be8b1c0a4830c0",
-      "computedHash": "0d3753225c956ace9ffdcae42f98fa78c5b6ca621f38a3a53fc7fea2f76040c9",
+      "commit": "f83d6d9a7a55f520fa76b8564f4fa56b2b98f535",
+      "computedHash": "6381fbc619748791807da6e4e5409d1bf7821fb60c0d26888c8563747988b764",
       "installMode": "copy",
       "skillPath": "skills/media-use/SKILL.md",
       "source": "heygen-com/hyperframes",
@@ -145,7 +145,7 @@
       "sourceType": "github"
     },
     "remotion-to-hyperframes": {
-      "commit": "f21c58309480973e55ef09e814be8b1c0a4830c0",
+      "commit": "f83d6d9a7a55f520fa76b8564f4fa56b2b98f535",
       "computedHash": "ea21b96d1a9a033f89585f2c4d01506f35aab91768e49c9c6b704a6eee972777",
       "installMode": "copy",
       "skillPath": "skills/remotion-to-hyperframes/SKILL.md",
@@ -161,7 +161,7 @@
       "sourceType": "github"
     },
     "reverse-any-video": {
-      "commit": "f21c58309480973e55ef09e814be8b1c0a4830c0",
+      "commit": "f83d6d9a7a55f520fa76b8564f4fa56b2b98f535",
       "computedHash": "7caabe833b4754547172f08c37654a237212b8fa91852f68c722c8c9aee4914b",
       "installMode": "copy",
       "skillPath": "skills/reverse-any-video/SKILL.md",
@@ -169,7 +169,7 @@
       "sourceType": "github"
     },
     "slideshow": {
-      "commit": "f21c58309480973e55ef09e814be8b1c0a4830c0",
+      "commit": "f83d6d9a7a55f520fa76b8564f4fa56b2b98f535",
       "computedHash": "b0c3701a36602b39c169cbcbde5918e8c0f5dcadf93535d55f0578deb445f24d",
       "installMode": "copy",
       "skillPath": "skills/slideshow/SKILL.md",
@@ -177,7 +177,7 @@
       "sourceType": "github"
     },
     "style-sampling": {
-      "commit": "f21c58309480973e55ef09e814be8b1c0a4830c0",
+      "commit": "f83d6d9a7a55f520fa76b8564f4fa56b2b98f535",
       "computedHash": "363a54cf4d4dc30dc50864405f97267b9d3460fcdf34638149b244d3157f928c",
       "installMode": "copy",
       "skillPath": "skills/style-sampling/SKILL.md",
