@@ -14,7 +14,16 @@ Skills are installed in `.agents/skills/`, which both Codex and Pi read — neve
 
 ## Setup
 
-Install Bun, Node.js 22.19+, Python 3.10+, FFmpeg 6.1+ (including `ffprobe`), and Pi (`pi`), then open this repository in Pi or Codex. The bundled skills are available on the next turn (Pi loads project skills only after you trust the project).
+Install Bun, Node.js 22.19+, FFmpeg 6.1+ (including `ffprobe`), [mise](https://mise.jdx.dev), and Pi (`pi`), then open this repository in Pi or Codex. The bundled skills are available on the next turn (Pi loads project skills only after you trust the project).
+
+Python comes from mise, not the system: `mise.toml` pins Python 3.14 and uv, mise creates `.venv` with uv from that Python and activates it inside the repository, and it puts `/opt/homebrew/bin` (FFmpeg, `ffprobe`) on `PATH`. Set it up once:
+
+```sh
+mise trust
+mise install
+```
+
+With mise activated in your shell, `python` in this repository is `.venv/bin/python`; otherwise prefix commands with `mise exec --`. Add Python packages with `uv pip install` into that venv, never with the system `pip`.
 
 To reinstall or update the skills in this project:
 
@@ -51,7 +60,7 @@ bun scripts/cleanup-global-skills.js          # add --dry-run to preview
 Check local editing capabilities:
 
 ```sh
-python .agents/skills/ffmpeg-skill/scripts/_contract.py doctor --json
+mise exec -- python .agents/skills/ffmpeg-skill/scripts/_contract.py doctor --json
 ```
 
 Check each tool's `usable` result. On Windows, the default-font `drawtext` check may fail; text graphics can require an explicit font file.

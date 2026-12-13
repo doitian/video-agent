@@ -1,4 +1,5 @@
 *.pyc
+.venv/
 /.claude/skills
 /foto-for-video-agent/
 /media/

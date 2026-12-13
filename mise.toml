@@ -1,0 +1,13 @@
+[tools]
+python = "3.14"
+uv = "latest"
+
+[env]
+# Homebrew tools (ffmpeg, ffprobe) for shells and agents that don't load Homebrew.
+_.path = ["/opt/homebrew/bin"]
+# Make uv use the Python mise installs, not a uv-managed one.
+UV_PYTHON_PREFERENCE = "only-system"
+
+[env._.python.venv]
+path = ".venv"
+create = true
