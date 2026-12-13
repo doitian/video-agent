@@ -8,8 +8,9 @@ A workspace for an AI agent to cut and edit videos from natural-language instruc
 - [Remotion](https://github.com/remotion-dev/skills): React-based video composition skills. All 14 published skills are bundled; `/remotion-best-practices` routes to the rest.
 - [FFmpeg skill](https://github.com/kajisho5/ffmpeg-skill): local cutting, joining, reframing, audio editing, and export verification.
 - [hf2capcut](.agents/skills/hf2capcut/SKILL.md): project-local guidance for converting Hyperframes compositions into editable 剪映专业版 or CapCut drafts using `bunx`.
+- [rename-media](.agents/skills/rename-media/SKILL.md): renames incoming footage in a folder tree to `<prefix>-0001.ext`, … in capture-time order (EXIF/QuickTime metadata, then filename, then file creation time), with a dry run and an undo manifest. Needs only Bun.
 
-Skills are installed in `.agents/skills/` for Codex only — never in the user-level `~/.agents/skills` or any other agent's global skills directory. `skills-lock.json` records the Hyperframes and Remotion skills managed by `bunx skills`; FFmpeg skill is excluded from `bunx skills` (it ships its own installer), and hf2capcut is maintained in this repository. Each lock entry's `computedHash` is the hash of the unpatched upstream content, so it does not match the bundled files after the patch step below; the lock is the provenance record, and restoring from it yields unpatched files.
+Skills are installed in `.agents/skills/` for Codex only — never in the user-level `~/.agents/skills` or any other agent's global skills directory. `skills-lock.json` records the Hyperframes and Remotion skills managed by `bunx skills`; FFmpeg skill is excluded from `bunx skills` (it ships its own installer), and hf2capcut and rename-media are maintained in this repository. Each lock entry's `computedHash` is the hash of the unpatched upstream content, so it does not match the bundled files after the patch step below; the lock is the provenance record, and restoring from it yields unpatched files.
 
 ## Setup
 

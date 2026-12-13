@@ -1,4 +1,5 @@
 *.pyc
+/.claude/skills
 /foto-for-video-agent/
 /media/
 /output/
