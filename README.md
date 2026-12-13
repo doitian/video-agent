@@ -1,6 +1,6 @@
 # video-agent
 
-A workspace for an AI agent to cut and edit videos from natural-language instructions.
+A workspace for an AI agent to cut and edit videos from natural-language instructions. I mainly use [Pi](https://github.com/earendil-works/pi) or [Codex](https://github.com/openai/codex) in this repo.
 
 ## Skills
 
@@ -10,11 +10,11 @@ A workspace for an AI agent to cut and edit videos from natural-language instruc
 - [hf2capcut](.agents/skills/hf2capcut/SKILL.md): project-local guidance for converting Hyperframes compositions into editable 剪映专业版 or CapCut drafts using `bunx`.
 - [rename-media](.agents/skills/rename-media/SKILL.md): renames incoming footage in a folder tree to `<prefix>-0001.ext`, … in capture-time order (EXIF/QuickTime metadata, then filename, then file creation time), with a dry run and an undo manifest. Needs only Bun.
 
-Skills are installed in `.agents/skills/` for Codex only — never in the user-level `~/.agents/skills` or any other agent's global skills directory. `skills-lock.json` records the Hyperframes and Remotion skills managed by `bunx skills`; FFmpeg skill is excluded from `bunx skills` (it ships its own installer), and hf2capcut and rename-media are maintained in this repository. Each lock entry's `computedHash` is the hash of the unpatched upstream content, so it does not match the bundled files after the patch step below; the lock is the provenance record, and restoring from it yields unpatched files.
+Skills are installed in `.agents/skills/`, which both Codex and Pi read — never in the user-level `~/.agents/skills` or any other agent's global skills directory. `skills-lock.json` records the Hyperframes and Remotion skills managed by `bunx skills`; FFmpeg skill is excluded from `bunx skills` (it ships its own installer), and hf2capcut and rename-media are maintained in this repository. Each lock entry's `computedHash` is the hash of the unpatched upstream content, so it does not match the bundled files after the patch step below; the lock is the provenance record, and restoring from it yields unpatched files.
 
 ## Setup
 
-Install Bun, Node.js 22.19+, Python 3.10+, FFmpeg 6.1+ (including `ffprobe`), and `opencode`, then open this repository in Codex. The bundled skills are available on the next turn.
+Install Bun, Node.js 22.19+, Python 3.10+, FFmpeg 6.1+ (including `ffprobe`), and Pi (`pi`), then open this repository in Pi or Codex. The bundled skills are available on the next turn (Pi loads project skills only after you trust the project).
 
 To reinstall or update the skills in this project:
 
@@ -26,7 +26,7 @@ Hyperframes and Remotion are installed and updated through `bunx skills` and tra
 
 `bunx skills add` never removes a skill upstream retired, so the script resolves the published set per source and prunes the retired directories and lock entries itself. Upstream folded the former Hyperframes workflow skills (`embedded-captions`, `faceless-explainer`, `general-video`, `motion-graphics`, `music-to-video`, `pr-to-video`, `product-launch-video`, `talking-head-recut`) and five `hyperframes-*` domain skills (`hyperframes-animation`, `hyperframes-audio`, `hyperframes-core`, `hyperframes-creative`, `hyperframes-keyframes`) into the `/hyperframes` references and `/media-use`.
 
-The script then has opencode rewrite the bundled files so they never tell an agent to install skills into a user-level directory, and prefer `bunx` over `npx`. That rewrite also makes the HyperFrames CLI launcher refuse every `skills` subcommand and run the CLI with `HYPERFRAMES_SKIP_SKILLS=1`, so the CLI itself neither installs skills globally nor prints its own refresh prompt. Afterwards the script checks both properties and fails if either is missing:
+The script then has Pi (`pi -p`) rewrite the bundled files so they never tell an agent to install skills into a user-level directory, and prefer `bunx` over `npx`. That rewrite also makes the HyperFrames CLI launcher refuse every `skills` subcommand and run the CLI with `HYPERFRAMES_SKIP_SKILLS=1`, so the CLI itself neither installs skills globally nor prints its own refresh prompt. Afterwards the script checks both properties and fails if either is missing:
 
 ```sh
 bun scripts/update-skills.js --verify

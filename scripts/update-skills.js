@@ -12,7 +12,7 @@
 // script therefore resolves the published set per source itself and prunes the
 // directories and lock entries upstream no longer publishes.
 //
-// After those installs, opencode (default model) rewrites the bundled files:
+// After those installs, Pi (`pi -p`, default model) rewrites the bundled files:
 // scrub every prompt to install skills into user-level agent directories, and
 // prefer `bunx` over `npx`.
 
@@ -239,14 +239,7 @@ run("Updating ffmpeg-skill (bunx ffmpeg-skill)...", ["bunx", "ffmpeg-skill", "--
 // is left in the tree, and a failed patch must not hide a surviving prompt.
 let patchFailure = null;
 try {
-  run("Patching bundled skills (opencode, default model)...", [
-    "opencode",
-    "run",
-    "--auto",
-    "--title",
-    "Patch bundled skills",
-    patchPrompt,
-  ]);
+  run("Patching bundled skills (Pi, default model)...", ["pi", "-p", "--no-session", "--", patchPrompt]);
 } catch (error) {
   patchFailure = error;
 }
