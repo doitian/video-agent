@@ -15,9 +15,12 @@ Choose `--capcut lv` for 剪映 / JianYing and `--capcut cc` for CapCut Internat
 
 ```powershell
 bunx github:vasanthsreeram/hf2capcut convert ./index.html -o ./output/jianying --capcut lv --fps 30
+bun .agents/skills/hf2capcut/scripts/fix-text-styles.js ./index.html ./output/jianying
 ```
 
-Replace paths and frame rate with the actual project values. Optional `--name "Project name"` sets the draft name; `--canvas 1080x1920` overrides its canvas. When checking available options, use:
+Replace paths and frame rate with the actual project values. Optional `--name "Project name"` sets the draft name; `--canvas 1080x1920` overrides its canvas. Always run `fix-text-styles.js` right after `hf2capcut convert` and **before** opening the draft in JianYing Pro (JianYing Pro encrypts `draft_content.json` on save, so it cannot be patched in place afterward) whenever the composition contains text/caption clips: upstream `hf2capcut` passes raw CSS `font-size` px directly into JianYing's `size` (making 38 px subtitles render at billboard scale), hardcodes `clip.transform` to canvas center `{x: 0, y: 0}`, and omits `check_flag` bits for background pills, strokes, and shadows. `fix-text-styles.js` translates inline CSS (`font-size`, `left`/`top`/`bottom`/`width`, `color`, `background-color`, `border-radius`, `text-shadow`, `-webkit-text-stroke`, `text-align`) into JianYing Pro's native schema (following `pyJianYingDraft`). Optional `--font-scale <n>` tweaks subtitle sizing.
+
+When checking available options, use:
 
 ```powershell
 bunx github:vasanthsreeram/hf2capcut convert --help
@@ -25,7 +28,7 @@ bunx github:vasanthsreeram/hf2capcut convert --help
 
 ## Check and hand off
 
-- Confirm the command succeeds and both `draft_content.json` and `draft_meta_info.json` parse as JSON. Compare the canvas, duration, tracks, and representative segment times with the input; draft timing is in microseconds.
+- Confirm the command succeeds and both `draft_content.json` and `draft_meta_info.json` parse as JSON. Compare the canvas, duration, tracks, and representative segment times with the input; draft timing is in microseconds. For text tracks, confirm `font_size` is in JianYing units (typically ~6–9 for 1080p subtitles, not raw CSS px) and `clip.transform.y` reflects the intended vertical band (e.g. around `-0.75` to `-0.82` for lower-third captions).
 - The converter writes media references as supplied and creates an empty `Resources/` folder. Resolve local relative paths against the source HTML, copy required media while preserving distinct filenames, and verify references resolve from the destination. Merely copying files does not rewrite draft paths; relink in the editor when necessary. Report unresolved or remote media instead of claiming a self-contained project.
 - For installation into the editor, close it first and copy the whole generated folder into a new, uniquely named draft directory. Preserve existing drafts. Use a custom drafts location if the user has configured one; otherwise the upstream Windows defaults are:
   - JianYing: `$env:LOCALAPPDATA\JianyingPro\User Data\Projects\com.lveditor.draft\`
