@@ -6,6 +6,7 @@ This repository is a workspace for cutting and editing videos from natural-langu
 
 - Source footage lives in `media/` and renders go to `output/`. Both are ignored by Git.
 - Never modify, overwrite or delete a file in `media/`. Write every result to a new file in `output/` (or the path the person names).
+- The one exception is `video-highlights`: its `consume-videos.js --apply` moves long videos from `media/` to `output/consumed/`, and its `flatten-media.js --apply` flattens nested subfolders inside a media top folder and moves the verified highlights into that top folder (never deleting or editing media files). Both run only after the exported photos pass `verify` and the person has seen the dry run, and each writes an undo manifest.
 - Verify each render before reporting it done: probe it with `ffprobe` (duration, streams, resolution) and check it against the request.
 
 ## Skills
@@ -13,7 +14,7 @@ This repository is a workspace for cutting and editing videos from natural-langu
 - Skills live in `.agents/skills/` and are project-local. Never install skills into `~/.agents/skills` or any other user-level or agent-global skills directory.
 - Never install, refresh or check skills through the HyperFrames CLI or the `skills` CLI (`hyperframes skills …`, `skills add …`, `skills update …`): they write user-level copies. Pass `--skip-skills` to `hyperframes init`.
 - The person refreshes skills with `bun scripts/update-skills.js` from the repository root. Run it only when asked: it reinstalls every skill and runs Pi to patch them.
-- The Hyperframes, Remotion and FFmpeg skills are patched upstream copies that the update script overwrites. Do not hand-edit them; change the patch prompt in `scripts/update-skills.js` instead. `hf2capcut` and `rename-media` belong to this repository and can be edited directly.
+- The Hyperframes, Remotion and FFmpeg skills are patched upstream copies that the update script overwrites. Do not hand-edit them; change the patch prompt in `scripts/update-skills.js` instead. `hf2capcut`, `rename-media` and `video-highlights` belong to this repository and can be edited directly.
 
 ## Tooling
 
