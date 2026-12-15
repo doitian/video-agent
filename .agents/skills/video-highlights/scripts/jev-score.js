@@ -7,8 +7,9 @@
 //   {"id": "0003#12", "images": ["/abs/full.jpg", "/abs/crop.jpg"], "state": {...}}
 // Output is JSONL in the same order:
 //   {"id": "0003#12", "ok": true, "score": 0.81, "answers": {...}, "cached": false}
-// "score" is 0..1: the highlight level (0..4) scaled to 0..1, reduced when jev
-// thinks the subject is soft or the frame is flawed (blink, mid-motion, cut-off).
+// "score" is 0..1: the highlight level (0..4) scaled to 0..1, reduced by up to
+// 15 % when jev thinks the subject is soft. The "flawed" answer is returned but
+// not scored: on real handheld footage jev called 9 frames in 10 flawed.
 //
 // Successful answers are cached in a JSONL file keyed by the question version,
 // the mode and the bytes of every image, so re-runs cost nothing.
@@ -18,7 +19,7 @@
 //                    [--mode preview|refine] [--model radius/jev] [--concurrency 4]
 //   bun jev-score.js --check     load the runtime and the model; no request is sent
 // Exit codes: 0 ok (individual requests may still fail, see "ok"), 2 usage,
-// 3 the runtime or the model is unavailable (callers fall back to sharpness only).
+// 3 the runtime or the model is unavailable.
 
 import { createHash } from "node:crypto";
 import { appendFileSync, existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
@@ -146,9 +147,8 @@ function combine(answers) {
   const level = answers.highlight?.type === "score" ? answers.highlight.score : null;
   if (level == null) return null;
   const sharp = answers.sharp?.type === "bool" ? answers.sharp.probability : 0.5;
-  const flawed = answers.flawed?.type === "bool" ? answers.flawed.probability : 0;
   const base = level / (QUESTIONS.highlight.criteria.length - 1);
-  return Math.max(0, Math.min(1, base * (0.6 + 0.4 * sharp) * (1 - 0.6 * flawed)));
+  return Math.max(0, Math.min(1, base * (0.85 + 0.15 * sharp)));
 }
 
 async function main() {

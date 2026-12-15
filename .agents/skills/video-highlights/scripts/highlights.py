@@ -15,14 +15,15 @@ Commands:
               times (dry run unless --apply); writes <work>/export-<stamp>.json
   verify      check every exported JPEG with ffprobe, Pillow and rename-media's
               EXIF parser, and that every live photo has a frame; writes
-              <manifest>.verify.json, which consume-videos.js requires
+              <manifest>.verify.json, which finish.js requires
 
 Kinds of video:
   live   an Apple Live Photo movie (QuickTime content identifier / live-photo
          keys), or any movie whose format AND video-stream durations are both
          <= 5 s. Always gets at least one frame, at its native resolution.
   long   longer than 5 s. Gets highlights only at >= --min-res (3840x2160 by
-         default, either orientation); smaller ones are skipped and never moved.
+         default, either orientation); smaller ones are skipped, but still count as
+         reviewed and are moved by finish.js.
 
 Capture time of a frame:
   recording start (com.apple.quicktime.creationdate, which carries the offset,
@@ -574,9 +575,11 @@ def jev_check() -> str | None:
     return (r.stderr or r.stdout).strip() or f"exit {r.returncode}"
 
 
-def jev_score(requests: list, work: Path, mode: str, concurrency: int) -> dict:
-    if not requests:
-        return {}
+JEV_RETRY_WAITS = (30, 60, 120, 240, 300)  # seconds; the provider drops out for minutes at a time
+
+
+def jev_call(requests: list, work: Path, mode: str, concurrency: int) -> dict:
+    """One jev-score.js run. Returns {id: result}; a result has ok true or an error."""
     base = work / f".jev-{mode}-{os.getpid()}-{int(time.time() * 1000)}"
     req, out = base.with_suffix(".req.jsonl"), base.with_suffix(".out.jsonl")
     req.write_text("".join(json.dumps(r) + "\n" for r in requests))
@@ -584,21 +587,47 @@ def jev_score(requests: list, work: Path, mode: str, concurrency: int) -> dict:
         r = subprocess.run([tool("bun"), str(JEV), "--requests", str(req), "--out", str(out), "--cache", str(work / "jev-cache.jsonl"),
                             "--mode", mode, "--concurrency", str(concurrency)], text=True, stdout=subprocess.PIPE)
         if r.returncode == 3:
-            raise JevUnavailable("jev-score.js reported the runtime or model unavailable")
+            raise JevUnavailable("jev-score.js reported the runtime or the model unavailable")
         if r.returncode:
             raise RuntimeError(f"jev-score.js exited {r.returncode}")
-        results = {}
-        for line in out.read_text().splitlines():
-            if line.strip():
-                e = json.loads(line)
-                results[e["id"]] = e
-        failed = [e for e in results.values() if not e.get("ok")]
-        if failed:
-            warn(f"jev failed on {len(failed)} of {len(requests)} {mode} frame(s): {failed[0].get('error')}")
-        return results
+        return {e["id"]: e for e in (json.loads(line) for line in out.read_text().splitlines() if line.strip())}
     finally:
         req.unlink(missing_ok=True)
         out.unlink(missing_ok=True)
+
+
+def jev_score(requests: list, work: Path, mode: str, concurrency: int) -> dict:
+    """Scores every request, waiting out provider dropouts.
+
+    Failed requests are sent again after each wait in JEV_RETRY_WAITS; answers
+    already received are cached, so nothing is paid for twice. If the last
+    attempt still gets no answer at all, the service is down: JevUnavailable
+    stops the run and the video stays for the next one. If it answers some
+    requests but not others, those frames are the problem: they stay unscored.
+    """
+    if not requests:
+        return {}
+    results = jev_call(requests, work, mode, concurrency)
+    last_answered = 0
+    for wait in JEV_RETRY_WAITS:
+        failed = [r for r in requests if not results.get(r["id"], {}).get("ok")]
+        if not failed:
+            break
+        reason = str(results.get(failed[0]["id"], {}).get("error"))[:160]
+        print(f"  jev {mode}: {len(failed)} of {len(requests)} request(s) failed ({reason}); retrying in {wait}s", file=sys.stderr)
+        time.sleep(wait)
+        retry = jev_call(failed, work, mode, concurrency)
+        answered = sum(1 for e in retry.values() if e.get("ok"))
+        results.update(retry)
+        last_answered = answered
+    failed = [r for r in requests if not results.get(r["id"], {}).get("ok")]
+    if failed:
+        reason = str(results.get(failed[0]["id"], {}).get("error"))[:300]
+        if last_answered == 0:
+            waited = sum(JEV_RETRY_WAITS) // 60
+            raise JevUnavailable(f"radius/jev did not answer {len(failed)} of {len(requests)} {mode} request(s) after {waited} min of retries: {reason}")
+        warn(f"jev could not score {len(failed)} of {len(requests)} {mode} frame(s): {reason}")
+    return results
 
 
 # ---------- candidates ----------
@@ -610,19 +639,43 @@ def lap_norm(frames: list):
 
 
 def combined(f: dict) -> float:
-    if f.get("jev") is not None:
-        return round(0.75 * f["jev"] + 0.25 * f["lapNorm"], 4)
-    return f["lapNorm"]
+    """The jev score, 0..1. A frame jev did not score (--no-jev, or a failed
+    request) is 0, so it is never kept automatically from a long video.
+
+    Sharpness relative to the rest of the video is not part of the score: it
+    compares different scenes, and on real footage it ranked a sharp wall above
+    the frame worth keeping. It only breaks ties and places bursts.
+    """
+    return round(f.get("jev") or 0.0, 4)
 
 
 def pick_spread(items: list, limit: int, min_gap: float) -> list:
     chosen = []
-    for it in sorted(items, key=lambda x: -x["score"]):
+    for it in sorted(items, key=lambda x: (-x["score"], -x["lapTile"])):
         if len(chosen) >= limit:
             break
         if all(abs(it["pts"] - c["pts"]) >= min_gap for c in chosen):
             chosen.append(it)
     return chosen
+
+
+def spread_shortlist(coarse: list, n: int) -> list:
+    """The preview frames jev scores: the sharpest frame of each of n equal
+    stretches of the video, so every part of a long video is looked at.
+
+    Taking the n sharpest frames overall put all of them in one or two sharp
+    scenes: on real 1.5-3 minute clips, four hand-picked moments were never
+    sent to jev.
+    """
+    ordered = sorted(coarse, key=lambda c: c["pts"])
+    if len(ordered) <= n:
+        return ordered
+    picked = []
+    for i in range(n):
+        part = ordered[i * len(ordered) // n:(i + 1) * len(ordered) // n]
+        if part:
+            picked.append(max(part, key=lambda c: c["lapTile"]))
+    return picked
 
 
 def burst_count(duration: float, setting: str) -> int:
@@ -653,16 +706,11 @@ def process_video(v: dict, ctx: dict) -> None:
             c.update(sharpness(c["file"]))
         lap_norm(coarse)
         keep_n = max(8, min(args.coarse_jev_max, math.ceil(len(coarse) * 0.6)))
-        shortlist = sorted(coarse, key=lambda c: -c["lapTile"])[:keep_n]
+        shortlist = spread_shortlist(coarse, keep_n)
         if ctx["jev"]:
             reqs = [{"id": f"{key}@{c['pts']:.6f}", "images": [c["file"]], "state": {**state, "seconds": round(c["pts"] - st, 3)}}
                     for c in shortlist]
-            try:
-                res = jev_score(reqs, work, "preview", args.jev_concurrency)
-            except JevUnavailable as err:
-                warn(f"{err}; continuing with sharpness only")
-                ctx["jev"] = False
-                res = {}
+            res = jev_score(reqs, work, "preview", args.jev_concurrency)
             for c in shortlist:
                 r = res.get(f"{key}@{c['pts']:.6f}")
                 c["jev"] = round(r["score"], 4) if r and r.get("ok") else None
@@ -713,12 +761,7 @@ def process_video(v: dict, ctx: dict) -> None:
     if ctx["jev"]:
         reqs = [{"id": f["id"], "images": [str(jdir / f"{i + 1}-full.jpg"), str(jdir / f"{i + 1}-crop.jpg")],
                  "state": {**state, "seconds": f["offset"]}} for i, f in enumerate(finalists)]
-        try:
-            res = jev_score(reqs, work, "refine", args.jev_concurrency)
-        except JevUnavailable as err:
-            warn(f"{err}; continuing with sharpness only")
-            ctx["jev"] = False
-            res = {}
+        res = jev_score(reqs, work, "refine", args.jev_concurrency)
         for f in finalists:
             r = res.get(f["id"])
             f["jev"] = round(r["score"], 4) if r and r.get("ok") else None
@@ -732,10 +775,10 @@ def process_video(v: dict, ctx: dict) -> None:
     # 4. Keep the best frame per burst, spread out in time, no near-duplicates.
     limit = args.max_per_live if v["kind"] == "live" else args.max_per_video
     kept, bursts_used = [], set()
-    for f in sorted(finalists, key=lambda f: -f["score"]):
+    for f in sorted(finalists, key=lambda f: (f["jev"] is None, -f["score"], -f["lapTile"])):
         if len(kept) >= limit:
             break
-        if v["kind"] != "live" and f["burst"] in bursts_used:
+        if v["kind"] != "live" and (f["jev"] is None or f["burst"] in bursts_used):
             continue
         if any(abs(f["pts"] - k["pts"]) < args.min_gap or hamming(f["dhash"], k["dhash"]) <= args.dup_bits for k in kept):
             continue
@@ -750,7 +793,8 @@ def process_video(v: dict, ctx: dict) -> None:
         f["dhash"] = f"{f['dhash']:016x}"
     v["frames"] = sorted(finalists, key=lambda f: f["pts"])
     v["status"] = "candidates"
-    v["scoredWith"] = "jev+sharpness" if ctx["jev"] else "sharpness"
+    v["scoredWith"] = "jev" if ctx["jev"] else "sharpness only (no jev)"
+    v["unscored"] = sum(f["jev"] is None for f in finalists) if ctx["jev"] else 0
     shutil.rmtree(jdir, ignore_errors=True)
     v["sheet"] = os.path.relpath(contact_sheet(v, work), work)
 
@@ -840,8 +884,8 @@ def cmd_candidates(args):
     if jev:
         problem = jev_check()
         if problem:
-            warn(f"radius/jev unavailable ({problem.splitlines()[-1]}); scoring with sharpness only")
-            jev = False
+            die(f"radius/jev is unavailable ({problem.splitlines()[-1]}). Fix it (run /login radius in Pi) and re-run, "
+                "or pass --no-jev: long videos then keep nothing automatically and you choose frames from the sheets with `mark --keep`.")
     ctx = {"args": args, "work": work, "zone": zone, "jev": jev}
     only = set(args.only or [])
     data = {
@@ -861,6 +905,9 @@ def cmd_candidates(args):
         data["updatedAt"] = dt.datetime.now().astimezone().isoformat(timespec="seconds")
         write_json_atomic(cand_path, data)
 
+    # List every video before processing any, so a run that stops part-way
+    # never drops the ones an earlier run finished.
+    todo = []
     for v in videos:
         selected = not only or v["key"] in only or v["stem"] in only or v["rel"] in only
         if v["key"] in done and not (args.redo and selected):
@@ -869,14 +916,20 @@ def cmd_candidates(args):
             data["videos"].append(prev)
             continue
         data["videos"].append(v)
-        if v["status"] != "todo" or not selected:
-            continue
+        if v["status"] == "todo" and selected:
+            todo.append(v)
+    for v in todo:
         t0 = time.time()
         print(f"[{v['kind']}] {v['rel']} ({duration_of(v['probe']):.1f}s)", file=sys.stderr)
         try:
             process_video(v, ctx)
             kept = sum(f["keep"] for f in v["frames"])
-            print(f"    {len(v['frames'])} finalists, {kept} kept, {time.time() - t0:.0f}s; sheet {work / v['sheet']}", file=sys.stderr)
+            lost = f", {v['unscored']} not scored by jev" if v.get("unscored") else ""
+            print(f"    {len(v['frames'])} finalists, {kept} kept{lost}, {time.time() - t0:.0f}s; sheet {work / v['sheet']}", file=sys.stderr)
+        except JevUnavailable as err:
+            v["status"] = "todo"
+            save()
+            die(f"{err}. Stopped at {v['rel']}; finished videos are saved. Re-run the same command when jev is back, or add --no-jev.")
         except Exception as err:  # noqa: BLE001 - keep going, report at the end
             v["status"], v["error"] = "error", str(err)
             print(f"    error: {err}", file=sys.stderr)
@@ -955,7 +1008,7 @@ def cmd_export(args):
 
     # Every video is recorded with an outcome. Long videos that were reviewed
     # (exported, nothing worth keeping, below the size limit, or exported by an
-    # earlier run) are what consume-videos.js may move; errors never are.
+    # earlier run) are what finish.js may move; errors never are.
     folder_root = Path(data["folder"])
     plan, problems, outcomes = [], [], []
     for v in data["videos"]:
@@ -1217,7 +1270,7 @@ def cmd_verify(args):
     print(f"Report: {rpath}")
     if problems:
         sys.exit(1)
-    print("PASSED. Long videos in this manifest can now be moved with consume-videos.js (dry run first).")
+    print(f"PASSED. Next (dry run): bun .agents/skills/video-highlights/scripts/finish.js {mpath}")
 
 
 # ---------- CLI ----------
@@ -1247,7 +1300,7 @@ def main():
     p.add_argument("--only", nargs="+", help="process only these videos (key, basename or path relative to the folder)")
     p.add_argument("--redo", action="store_true", help="re-process videos that already have candidates")
     p.add_argument("--include-exported", action="store_true", help="also process videos that already have <basename>-f*.jpg in --out")
-    p.add_argument("--no-jev", action="store_true", help="score with sharpness only (no radius/jev)")
+    p.add_argument("--no-jev", action="store_true", help="do not call radius/jev: long videos keep nothing automatically (choose frames with `mark --keep`), live photos keep their sharpest frame")
     p.add_argument("--no-keyframes", action="store_true", help="skip the keyframe pass and sample every --coarse-step seconds")
     p.add_argument("--jev-concurrency", type=int, default=4)
     p.add_argument("--preview-width", type=int, default=960)
@@ -1259,7 +1312,7 @@ def main():
     p.add_argument("--skip-first", type=float, default=0.1, help="ignore the first seconds of each clip, where encoders leave grain (default 0.1)")
     p.add_argument("--max-per-video", type=int, default=3)
     p.add_argument("--max-per-live", type=int, default=1)
-    p.add_argument("--min-score", type=float, default=0.55, help="lowest combined score kept (live photos always keep their best)")
+    p.add_argument("--min-score", type=float, default=0.5, help="lowest jev score kept, 0..1 (default 0.5; live photos always keep their best)")
     p.add_argument("--min-gap", type=float, default=1.5, help="seconds between kept frames of one video (default 1.5)")
     p.add_argument("--dup-bits", type=int, default=6, help="dHash distance at or below which frames are duplicates (default 6)")
     p.add_argument("--tiles", type=int, default=4, help="grid used to find the sharpest region (default 4x4)")
