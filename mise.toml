@@ -11,3 +11,18 @@ UV_PYTHON_PREFERENCE = "only-system"
 [env._.python.venv]
 path = ".venv"
 create = true
+
+# Optional skills (Remotion, figma, slideshow, …) can be hidden from Pi and
+# Claude Code in this folder. Add a group (remotion, other) or skill names to
+# act on part of the list: `mise run skills:off remotion`.
+[tasks."skills:off"]
+description = "Hide the optional skills from Pi and Claude Code in this folder"
+run = "bun scripts/toggle-skills.js off"
+
+[tasks."skills:on"]
+description = "Show the optional skills to Pi and Claude Code again"
+run = "bun scripts/toggle-skills.js on"
+
+[tasks."skills:status"]
+description = "List which optional skills are hidden from Pi and Claude Code"
+run = "bun scripts/toggle-skills.js status"
