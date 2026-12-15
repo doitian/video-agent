@@ -1,45 +1,60 @@
 ---
 name: hf2capcut
-description: Convert an existing Hyperframes HTML composition into an editable CapCut or 剪映专业版 (JianYing) draft using hf2capcut through bunx. Use for project or timeline handoff to those editors, rather than rendered video export.
+description: Export a HyperFrames project as an editable 剪映专业版 (JianYing) or CapCut draft. One script flattens the sub-compositions, copies the media, converts with hf2capcut through bunx, fixes text size and position, and verifies the draft. Use to hand a project or timeline to those editors (「导出剪映工程」「导出到剪映 / CapCut」), not to export a rendered video.
 ---
 
-# Hyperframes to CapCut / 剪映专业版
+# HyperFrames to 剪映专业版 / CapCut
 
-Use `bunx github:vasanthsreeram/hf2capcut` for the converter. Keep all invocation examples and executed commands on `bunx`.
+Use one script, from the repository root. It needs Bun and FFmpeg.
 
-## Convert
-
-Inspect the existing composition's entry HTML, canvas dimensions, frame rate, timed elements, and media paths. The converter reads `data-start`, `data-duration`, and `data-track-index`; it does not render the browser or evaluate animation code.
-
-Choose `--capcut lv` for 剪映 / JianYing and `--capcut cc` for CapCut International. In this repository, use JianYing when the user leaves the target unspecified. Pass the composition's frame rate explicitly because the converter otherwise defaults to 30 fps. Use a fresh output folder under `output/` unless the user specifies another destination.
-
-```powershell
-bunx github:vasanthsreeram/hf2capcut convert ./index.html -o ./output/jianying --capcut lv --fps 30
-bun .agents/skills/hf2capcut/scripts/fix-text-styles.js ./index.html ./output/jianying
+```sh
+bun .agents/skills/hf2capcut/scripts/export-draft.js <project-dir> --dry-run       # the plan and its problems; writes nothing
+bun .agents/skills/hf2capcut/scripts/export-draft.js <project-dir> --render auto   # write and verify the draft
 ```
 
-Replace paths and frame rate with the actual project values. Optional `--name "Project name"` sets the draft name; `--canvas 1080x1920` overrides its canvas. Always run `fix-text-styles.js` right after `hf2capcut convert` and **before** opening the draft in JianYing Pro (JianYing Pro encrypts `draft_content.json` on save, so it cannot be patched in place afterward) whenever the composition contains text/caption clips: upstream `hf2capcut` passes raw CSS `font-size` px directly into JianYing's `size` (making 38 px subtitles render at billboard scale), hardcodes `clip.transform` to canvas center `{x: 0, y: 0}`, and omits `check_flag` bits for background pills, strokes, and shadows. `fix-text-styles.js` translates inline CSS (`font-size`, `left`/`top`/`bottom`/`width`, `color`, `background-color`, `border-radius`, `text-shadow`, `-webkit-text-stroke`, `text-align`) into JianYing Pro's native schema (following `pyJianYingDraft`). Optional `--font-scale <n>` tweaks subtitle sizing.
+`<project-dir>` holds the HyperFrames `index.html`, for example `output/trip-project`. Exit code 0 means the draft was written and verified. Any other code means no draft was left behind: read the `problem:` lines, fix the project or the options, and run again.
 
-When checking available options, use:
+Never run `bunx github:vasanthsreeram/hf2capcut convert index.html` yourself. The converter ignores `data-composition-src`, so a project built from sub-compositions converts to a draft with no footage, and it reports success.
 
-```powershell
-bunx github:vasanthsreeram/hf2capcut convert --help
-```
+## What becomes what
 
-## Check and hand off
+| In the project | In the draft |
+|---|---|
+| `<video>`, `<audio>`, `<img>` clips, at any depth of sub-composition | editable clips at their absolute times, with `data-media-start` as the trim and `data-volume` / `muted` as the volume |
+| a clip that is one run of text (a caption, a badge) | an editable text clip; size, position, colour, background, stroke and shadow come from inline styles and simple CSS rules (`.class`, `#id`, tag) |
+| any other clip: a title card, a photo spread, anything with an image, a shape or several text blocks | a **graphic**: a silent video cut from a render |
 
-- Confirm the command succeeds and both `draft_content.json` and `draft_meta_info.json` parse as JSON. Compare the canvas, duration, tracks, and representative segment times with the input; draft timing is in microseconds. For text tracks, confirm `font_size` is in JianYing units (typically ~6–9 for 1080p subtitles, not raw CSS px) and `clip.transform.y` reflects the intended vertical band (e.g. around `-0.75` to `-0.82` for lower-third captions).
-- The converter writes media references as supplied and creates an empty `Resources/` folder. Resolve local relative paths against the source HTML, copy required media while preserving distinct filenames, and verify references resolve from the destination. Merely copying files does not rewrite draft paths; relink in the editor when necessary. Report unresolved or remote media instead of claiming a self-contained project.
-- For installation into the editor, close it first and copy the whole generated folder into a new, uniquely named draft directory. Preserve existing drafts. Use a custom drafts location if the user has configured one; otherwise the upstream Windows defaults are:
-  - JianYing: `$env:LOCALAPPDATA\JianyingPro\User Data\Projects\com.lveditor.draft\`
-  - CapCut: `$env:LOCALAPPDATA\CapCut\User Data\Projects\com.lveditor.draft\`
-- Exporting a folder alone does not require changing the editor's live drafts. If the task includes importing it, complete that handoff within the authorized scope.
-- Report the output path, target editor, unresolved assets, and conversion losses. Claim editor compatibility only after opening the draft successfully in that installed version; JSON validation alone establishes only that conversion produced parseable output.
+Animations, fades, speed changes (`data-playback-rate`) and fonts are not converted. The script prints a `warning:` for dropped fades and speed changes, for text with no size or position it could read, and for footage that is not the canvas shape; pass the warnings on.
 
-## Fidelity limits
+## Graphics need a render
 
-This third-party converter transfers a timeline structure, not the complete rendered appearance. It maps timed video, images, audio, and basic text to tracks and clips. GSAP animations and easing are dropped; CSS effects and flex/grid layout are not translated. Fonts may need reselection, text may need repositioning, and nested rich-text styling is flattened.
+When the dry run lists graphics, choose one:
 
-If visual fidelity matters, explain which elements need recreation or propose rendering those elements as media for the handoff. Do not silently replace the requested editable draft with a flattened movie.
+- `--render auto` renders the project once with the editable text hidden and cuts the graphics from that. Use this by default. It takes about as long as a normal render.
+- `--render <finished.mp4>` cuts them from a render you already have. If a caption plays during a graphic it would show twice (burnt in and editable), so the script stops; `--allow-baked-text` accepts that.
+- `--skip-graphics` leaves them out and leaves gaps.
 
-Upstream usage, mapping, and limitations: [hf2capcut README](https://github.com/vasanthsreeram/hf2capcut#readme).
+To override the choice for one clip, put `data-draft="graphic"` (cut it from the render) or `data-draft="skip"` (leave it out) on it.
+
+## Where the draft goes
+
+- Default: `output/<name>-jianying` (`-capcut` for CapCut). Pass `--out <dir>` for another place, such as the editor's drafts folder when the person names it.
+- The script never writes into an existing folder. Pick a new name instead.
+- The editor shows a draft whose folder sits inside one of its drafts locations, and opens it in place. The folder's name is the draft's name. If the person does not see the draft, ask where their drafts location is and export again with `--out <that folder>/<name>`.
+- Media paths in the draft are absolute paths into `<draft>/Resources`. Moving or renaming the folder later breaks them, so export straight to the final place.
+- Once the editor has opened a draft it encrypts the draft files. A draft cannot be patched or re-exported in place after that: to change something, change the project and export to a new folder.
+
+## Target editor
+
+`--capcut lv` is 剪映 / JianYing and `--capcut cc` is CapCut International. Without the option the script picks the editor installed on this Mac, and 剪映 when it finds neither. If the person says "CapCut" but has 剪映专业版 installed, ask which one they will open.
+
+## Report
+
+Give the draft path, the target editor, the segment counts the script printed, every warning, and which graphics were cut from a render and are therefore not editable. The script checks structure only: timings, media paths, text sizes in the editor's units. It cannot see the editor. Say that the look of the text is unconfirmed until the person opens the draft, and ask them to check one caption. `--font-scale <n>` multiplies every text size if they want it larger or smaller.
+
+## Other inputs
+
+- A flat timeline (one HTML file with every clip at the top level) exports the same way: give the script the file instead of the folder.
+- `scripts/fix-text-styles.js <timeline.html> <draft-dir>` is the text step alone. It reads inline `style` attributes only and exits non-zero when a text segment is unmatched, empty or uses a unit it cannot read. The export script already runs it.
+
+Upstream converter: [hf2capcut README](https://github.com/vasanthsreeram/hf2capcut#readme).
