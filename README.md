@@ -7,11 +7,12 @@ A workspace for an AI agent to cut and edit videos from natural-language instruc
 - [Hyperframes](https://github.com/heygen-com/hyperframes): HTML-based video compositions, animation, and rendering. All 9 published skills are bundled: `/hyperframes` is the entry point and routes to its own references plus `/hyperframes-cli`, `/hyperframes-registry`, `/media-use`, `/reverse-any-video`, `/style-sampling`, `/slideshow`, `/figma` and `/remotion-to-hyperframes`.
 - [Remotion](https://github.com/remotion-dev/skills): React-based video composition skills. All 14 published skills are bundled; `/remotion-best-practices` routes to the rest.
 - [FFmpeg skill](https://github.com/kajisho5/ffmpeg-skill): local cutting, joining, reframing, audio editing, and export verification.
-- [hf2capcut](.agents/skills/hf2capcut/SKILL.md): project-local guidance for converting Hyperframes compositions into editable 剪映专业版 or CapCut drafts using `bunx`.
+- [footage-montage](.agents/skills/footage-montage/SKILL.md): recap videos from a folder of footage and photos, built with HyperFrames. `montage.py overview` makes an inventory and contact sheets, `prep` cuts clips and converts photos from a plan (HDR to SDR, portrait, orientation, levelled sound), and `check` summarises `hyperframes check`. Needs mise's Python (Pillow), FFmpeg, Bun and macOS `sips` for HEIC.
+- [hf2capcut](.agents/skills/hf2capcut/SKILL.md): `bun .agents/skills/hf2capcut/scripts/export-draft.js <project-dir> --render auto` exports a HyperFrames project as a verified 剪映专业版 / CapCut draft in `output/<name>-jianying`. It flattens sub-compositions, copies the media, converts with [hf2capcut](https://github.com/vasanthsreeram/hf2capcut) through `bunx` and fixes text size and position. Needs Bun and FFmpeg.
 - [rename-media](.agents/skills/rename-media/SKILL.md): renames incoming footage in a folder tree to `<prefix>-0001.ext`, … in capture-time order (EXIF/QuickTime metadata, then filename, then file creation time), with a dry run and an undo manifest. Needs only Bun.
-- [video-highlights](.agents/skills/video-highlights/SKILL.md): pulls highlight stills from 4K videos and at least one frame from every live photo, picked by sharpness and the radius/jev decision model through Pi, checked on contact sheets. They are named `<basename>-fN.jpg` with exact EXIF 2.31 capture times. After the photos are verified, it moves the reviewed long videos to `output/consumed/`, flattens nested media subfolders to keep only the top folder, and moves the highlights into that media top folder — each with a dry run and an undo manifest. Needs Bun, mise's Python (Pillow, NumPy, piexif), FFmpeg and Pi.
+- [video-highlights](.agents/skills/video-highlights/SKILL.md): pulls highlight stills from 4K videos and at least one frame from every live photo, picked by the radius/jev decision model through Pi and checked on contact sheets. They are named `<basename>-fN.jpg` with exact EXIF 2.31 capture times. After the photos are verified, one `finish` step moves the reviewed long videos to `output/consumed/`, flattens nested media subfolders and moves the highlights into the media top folder, with a dry run and a single undo manifest. Needs Bun, mise's Python (Pillow, NumPy, piexif; `requirements.txt` in the skill), FFmpeg and Pi.
 
-Skills are installed in `.agents/skills/`, which both Codex and Pi read — never in the user-level `~/.agents/skills` or any other agent's global skills directory. `skills-lock.json` records the Hyperframes and Remotion skills managed by `bunx skills`; FFmpeg skill is excluded from `bunx skills` (it ships its own installer), and hf2capcut, rename-media and video-highlights are maintained in this repository. Each lock entry's `computedHash` is the hash of the unpatched upstream content, so it does not match the bundled files after the patch step below; the lock is the provenance record, and restoring from it yields unpatched files.
+Skills are installed in `.agents/skills/`, which both Codex and Pi read — never in the user-level `~/.agents/skills` or any other agent's global skills directory. `skills-lock.json` records the Hyperframes and Remotion skills managed by `bunx skills`; FFmpeg skill is excluded from `bunx skills` (it ships its own installer), and footage-montage, hf2capcut, rename-media and video-highlights are maintained in this repository. Each lock entry's `computedHash` is the hash of the unpatched upstream content, so it does not match the bundled files after the patch step below; the lock is the provenance record, and restoring from it yields unpatched files.
 
 ## Setup
 
@@ -57,6 +58,16 @@ To delete those global copies (Claude, Gemini, Codex, and other agent skill dirs
 ```sh
 bun scripts/cleanup-global-skills.js          # add --dry-run to preview
 ```
+
+The Remotion skills and a few HyperFrames extras (`figma`, `hyperframes-registry`, `remotion-to-hyperframes`, `reverse-any-video`, `slideshow`, `style-sampling`) are optional. To keep them out of the skill list that Pi and Claude Code load in this folder:
+
+```sh
+mise run skills:off            # hide all of them; or: mise run skills:off remotion
+mise run skills:on             # show them again
+mise run skills:status
+```
+
+The tasks only edit `.pi/settings.json` (`"skills": ["!name"]`) and `.claude/settings.json` (`"skillOverrides"`); the skill files stay in place and `scripts/update-skills.js` is unaffected. Open sessions keep their list until restarted. Commit the two files to make the current state the default for the repository.
 
 Check local editing capabilities:
 

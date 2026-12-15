@@ -13,8 +13,8 @@
 // directories and lock entries upstream no longer publishes.
 //
 // After those installs, Pi (`pi -p`, default model) rewrites the bundled files:
-// scrub every prompt to install skills into user-level agent directories, and
-// prefer `bunx` over `npx`.
+// scrub every prompt to install skills into user-level agent directories,
+// prefer `bunx` over `npx`, and run Python through mise in the docs.
 
 import { spawnSync } from "bun";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -32,7 +32,7 @@ const patchPrompt = `Edit only files under .agents/skills in this repo. Do not c
 
 This workspace installs skills project-locally with \`bunx skills\` / \`bunx ffmpeg-skill\`; \`bun scripts/update-skills.js\`, run from the repository root, refreshes them. Never tell an agent or the person to install, refresh or check skills with the HyperFrames CLI or the skills CLI: \`hyperframes skills update\`, \`hyperframes skills\`, \`hyperframes skills check\`, \`skills add heygen-com/hyperframes\`, \`skills add remotion-dev/skills\` and \`skills update <names>\` all write user-level skill directories for every detected agent, which this project must never do.
 
-Do both of the following, in order. Read the current files and rewrite them so they still make sense after future upstream wording changes — do not rely on one brittle regex.
+Do all three of the following, in order. Read the current files and rewrite them so they still make sense after future upstream wording changes — do not rely on one brittle regex.
 
 1. Scrub every instruction to install, refresh or check skills through those CLIs, including negated mentions ("never run \`hyperframes skills update\`"): rephrase those as "do not install skills through the HyperFrames or skills CLI" so the command itself is gone.
    - Delete "keep this skill fresh" callouts and any "run this before using the workflow" install fences whose only job is such a command.
@@ -43,6 +43,11 @@ Do both of the following, in order. Read the current files and rewrite them so t
 
 2. Replace remaining command usage of \`npx\` with \`bunx\` in the same tree: docs, examples, spawn/exec arguments, package.json-style script strings, \`npx hyperframes\`, \`npx skills add\`, \`npx remotion\`, \`npx esbuild\`, \`npx puppeteer\`, \`npx ffmpeg-skill\`, and similar invocations. This includes the HyperFrames CLI launcher (\`hyperframes/scripts/plugin-cli.mjs\`) and its tests: it must resolve and spawn \`bunx\`, and every assertion about the spawned command, the resolved binary and its Windows handling must match.
    - Do not rename npm internals: \`npx-cli.js\`, \`npx-sync.mjs\`, \`npx.cmd\` in comments about npm's own resolution, or identifiers such as \`resolveNpxInvocation\` / \`resolveNpxCliPath\`. Those are npm's npx implementation, not commands to run.
+
+3. In Markdown files (SKILL.md, references, docs), write commands that run Python as \`mise exec -- python …\` instead of \`python3 …\` or \`python …\`: this workspace takes Python from mise, never the system interpreter. For example \`python3 <skill-dir>/scripts/probe.py in.mp4\` becomes \`mise exec -- python <skill-dir>/scripts/probe.py in.mp4\`.
+   - Markdown only. Leave script source, shebangs, \`--help\` text inside .py files, tests and JSON untouched.
+   - Leave prose about Python itself ("Needs Python 3.10+") and package installs alone, except that \`pip install …\` as a command becomes \`uv pip install …\`.
+   - In ffmpeg-skill/SKILL.md, where it says never to start with \`doctor\`, keep that rule: this workspace agrees.
 
 Preserve Linux (LF) line endings.
 
@@ -169,6 +174,10 @@ function verifyNoUserLevelInstallPrompts() {
   const installCommand = /\bhyperframes\s+skills\s+(update|check)\b|\bskills\s+(add|update)\b/;
   const npxCommand = /(^|[^\w.-])npx(?![.\w-])([^\w-]|$)/;
   const commentLine = /^\s*(\/\/|#|\*|<!--)/;
+  // Docs should run Python through mise. Counted, not listed: the files keep
+  // `python3` until the next full update re-patches them.
+  const systemPython = /(^|[\s`(])python3?\s+\S*\.py\b/;
+  let systemPythonLines = 0;
 
   for (const path of textFiles(skillsDir)) {
     const relative = path.slice(skillsDir.length + 1);
@@ -178,10 +187,14 @@ function verifyNoUserLevelInstallPrompts() {
       else if (!commentLine.test(line) && npxCommand.test(line)) {
         warnings.push(`${relative}:${index + 1}: npx left as a command: ${line.trim()}`);
       }
+      if (extname(path) === ".md" && systemPython.test(line) && !/mise exec -- python/.test(line)) systemPythonLines++;
     }
   }
 
   for (const warning of warnings) console.warn(`Remaining skill-install command: ${warning}`);
+  if (systemPythonLines > 0) {
+    console.warn(`${systemPythonLines} doc line(s) under .agents/skills still run \`python3 …\` instead of \`mise exec -- python …\`; the next \`bun scripts/update-skills.js\` rewrites them.`);
+  }
   if (forbidden.length > 0) {
     for (const hit of forbidden) console.error(`User-level install prompt left behind: ${hit}`);
     throw new Error(`${forbidden.length} mention(s) of \`hyperframes skills update\` remain under .agents/skills`);
