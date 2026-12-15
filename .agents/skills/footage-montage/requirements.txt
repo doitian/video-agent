@@ -1,0 +1,3 @@
+# Python packages montage.py needs in the repository's .venv:
+#   mise exec -- uv pip install -r .agents/skills/footage-montage/requirements.txt
+pillow>=11

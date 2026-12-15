@@ -1,0 +1,14 @@
+{
+  "project": "output/trip-project",
+  "frame": { "width": 1920, "height": 1080, "fps": 30 },
+  "loudness": -20,
+  "clips": [
+    { "id": "d1_arrive", "src": "media/trip/trip-0012.mp4", "in": 12.5, "out": 17.0 },
+    { "id": "d1_street", "src": "media/trip/trip-0020.MOV", "in": 3.0, "out": 7.5, "fit": "cover", "focus": [0.5, 0.3] },
+    { "id": "d2_walk", "src": "media/trip/trip-0031.mp4", "in": 40.0, "out": 46.0, "audio": "mute" }
+  ],
+  "photos": [
+    { "id": "d1_gate", "src": "media/trip/trip-0015.HEIC" },
+    { "id": "d2_group", "src": "media/trip/trip-0044.jpg", "max": 2000 }
+  ]
+}
